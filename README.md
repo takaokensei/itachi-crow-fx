@@ -1,41 +1,85 @@
-# itachi-crow-fx
+<div align="center">
+  <img width="100%" src="./assets/docs/banner.svg" alt="itachi-crow-fx — Real-time GPU virtual webcam VFX for Windows" />
+  <br/><br/>
+  <strong><a href="#quickstart">Quickstart</a></strong> ·
+  <strong><a href="#how-it-works">How it works</a></strong> ·
+  <strong><a href="#technologies">Technologies</a></strong>
+</div>
 
-Real-time GPU-accelerated virtual webcam VFX application for Windows (`takaokensei/itachi-crow-fx`).
+<p align="center">
+  <strong>Real-time GPU virtual webcam VFX for Windows — dissolve into a 3D swarm of ravens on a chest-level hand seal.</strong><br/>
+  100% local &amp; offline · Blender 5.3 Cycles OptiX · ModernGL 3.30 · MediaPipe<br/>
+  <strong><a href="#controls--obs-virtual-camera-setup">Built for OBS Virtual Camera (Zoom, Teams, Discord) ↗</a></strong>
+</p>
 
-Perform a chest-level hand seal (or press `V`) to trigger a red iris glow, a brief crimson impact pulse, and dissolve your silhouette into dark smoke and a 3D swarm of flapping crows and fluttering feathers—revealing the empty room behind you. Repeat the seal (or press `R`) to pull the swarm back in a swirling vortex and rematerialize on camera.
+Perform a chest-level two-hand seal (or press `V`) to ignite a 3D eyelid-clipped **Mangekyou Sharingan**, trigger a brief **Tsukuyomi** crimson flash, and dissolve your silhouette into ink smoke, flapping ravens, and drifting feathers over a calibrated clean plate of your room.
 
-Built for **OBS Virtual Camera** compatibility (Zoom, Microsoft Teams, Discord) with **100% local, offline processing**.
+Repeat the seal (or press `R`) to summon a silent vortex of feathers that pulls the swarm back inward and rematerializes you head-first. Runtime runs **100% offline** in Python 3.11+ with **94.1 FPS** pipeline throughput at 720p and sends an untouched HUD-free feed to **OBS Virtual Camera**.
 
----
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img width="100%" src="./assets/docs/demo_vanish.jpg" alt="Vanish choreography contact sheet: Tsukuyomi flash, pioneer ravens, dark ink mist, feather snowfall" />
+      <br/><br/>
+      <strong>Vanish</strong> · 4.60 s choreography
+      <p>Tsukuyomi flash, 0.35 s suspense beat, cohesive raven takeoff, dark ink erosion, and slow feather drift.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img width="100%" src="./assets/docs/demo_reappear.jpg" alt="Reappear choreography contact sheet: silent feather vortex, converging ravens, head-first Sharingan emergence" />
+      <br/><br/>
+      <strong>Reappear</strong> · 3.80 s choreography
+      <p>Silent 0.80 s feather vortex, converging dual-depth swarm cocoon, head-first reveal, and fading iris afterglow.</p>
+    </td>
+  </tr>
+</table>
 
-## Key Features
+## How it works
 
-- **GPU-First Real-Time Pipeline (`ModernGL` / OpenGL 3.3+):** Offscreen framebuffer rendering with hardware instancing (`75` crows with 7-tap temporal shutter motion blur, `150` feathers, `45` smoke puffs) and zero-slicing collection-split dual-depth Blender 5.3.1 Cycles OptiX plates (`SwarmBack` behind the user silhouette + `SwarmFront` in front, wispy dark ink mist, and soft wall shadows) at **94.1 FPS** pipeline throughput in 720p.
-- **Signature Visual Choreography:**
-  - **Anticipation (`HOLDING`, `0.28s`):** Survival-clipped red 3D eyelid-matched Mangekyou Sharingan iris glow (MediaPipe Face Landmarker) + Genjutsu Aura color grade + subtle dolly-in (`camera_zoom`) while holding the hand seal.
-  - **Tsukuyomi Flash & Suspense Beat (`0.00–0.55s`):** High-contrast blood-crimson/silver impact pulse (`0.20s`), chromatic aberration, and damped multi-frequency camera shake (disableable via `reduced_motion = true` in `config.toml`), followed by a `0.35s` stillness beat before the first pioneer crows bank gracefully off the silhouette (`4.60s` total vanish), paired with cinema film grain and live room black-level/color-temperature matching (`estimate_room_grade`).
-  - **Crow-Coupled Erosion & 3-Layer Particle System:**
-    1. Articulated 3D flapping crows with serrated primary wingtip feathers, 7-tap temporal shutter motion blur, and dark-graphite Fresnel rim light detaching wave-by-wave directly from the silhouette.
-    2. Dark volumetric FBM ink/smoke puffs erupting where each crow peels off.
-    3. Sub-emitted long black feathers drifting and tumbling slowly with aerodynamic drag and sinusoidal flutter.
-  - **3-Act Slow-Motion Vortex Reappearance (`3.80s`):** Silent swirling feathers (`0.00–0.80s`) -> targeted obsidian crows & dark ink wisps diving inward (`back` + `front` occlusion + soft wall shadows) -> head-first body patches stamped back where crows land, ending with a fading red Sharingan iris glow.
-- **Clean Split Output:** Status prompts and FPS overlays appear **only** in the local preview window; OBS Virtual Camera always receives a clean, HUD-free RGB feed.
-- **Persistent Clean Background Plate:** Capture your empty room once with a 3-second countdown (`B`) using 15-frame median stacking, saved to `assets/background_plate.png` with clamped ambient exposure compensation.
-- **Non-Blocking Procedural Audio:** Synthesized NumPy stereo SFX (`hold_pulse`, `tsukuyomi_slam`, `vanish_whoosh`, `wing_flaps`, `crow_burst_stereo`, `reappear_chime`) with phased wing-flock triggers, peak normalization for quiet `.wav` overrides in `assets/audio/`, and live mute toggle (`A`).
-- **100% Offline & Zero Telemetry:** No runtime network calls, no cloud APIs, no external tracking.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img width="100%" src="./assets/docs/dual_depth.svg" alt="6-layer dual-depth GPU compositing stack" />
+      <br/><br/>
+      <strong>Dual-depth compositing</strong> · Cycles + GLSL
+      <p>Blender renders whole ravens into separate <code>SwarmBack</code> and <code>SwarmFront</code> collection passes so birds wrap naturally behind and in front of your silhouette with matched room blacks.</p>
+      <sub>Blender Cycles OptiX · ModernGL 3.30 · GLSL</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img width="100%" src="./assets/docs/benchmark.svg" alt="720p pipeline latency breakdown averaging 10.62 ms or 94.1 FPS" />
+      <br/><br/>
+      <strong>720p real-time budget</strong> · 94.1 FPS
+      <p>On an RTX 3060 Ti at 1280×720, capture-free simulation, rendering, and readback average <b>10.62 ms</b> (11.58 ms p95), leaving &gt;22 ms for webcam + MediaPipe inference.</p>
+      <sub>RTX 3060 Ti · Pre-allocated NumPy · Zero-alloc VBOs</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img width="100%" src="./assets/docs/timeline.svg" alt="Vanish and Reappear choreography and phased stereo audio timeline" />
+      <br/><br/>
+      <strong>Choreography &amp; audio</strong> · Timeline + SFX
+      <p>A pure-Python state machine drives Sharingan fade, dolly zoom, Genjutsu aura grading, camera shake, and 6 stereo SFX cues with optional <code>.wav</code> overrides in <code>assets/audio/</code>.</p>
+      <sub>EffectTimeline · Non-blocking sounddevice</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img width="100%" src="./assets/docs/split_output.svg" alt="Clean split output contract separating OBS Virtual Camera from desktop HUD" />
+      <br/><br/>
+      <strong>Clean split virtual camera</strong> · Privacy-safe
+      <p>Status banners, FPS counters, and mask debug overlays are drawn strictly onto a local preview copy while <code>vcam.py</code> streams clean composited RGB frames to OBS.</p>
+      <sub>pyvirtualcam · Single-slot capture thread</sub>
+    </td>
+  </tr>
+</table>
 
----
-
-## Quickstart (`uv`)
+## Quickstart
 
 ```powershell
-# 1. Install core dependencies and dev tools (pytest, ruff)
+# 1. Install dependencies and dev tools (uv is required)
 uv sync --dev
 
-# (Optional) Include pyvirtualcam (GPLv2) for OBS Virtual Camera output (personal use / GPLv2-compatible)
+# (Optional) Add OBS Virtual Camera output (GPLv2, personal use / compatible release)
 uv sync --dev --extra vcam
 
-# 2. One-time offline model setup (downloads official MediaPipe .tflite/.task files to models/)
+# 2. One-time offline setup: download MediaPipe .task/.tflite bundles into models/
 uv run python scripts/download_models.py
 
 # 3. Verify config, local models, lint, and headless tests
@@ -43,49 +87,63 @@ uv run python -m itachi_crow_fx --check
 uv run ruff check .
 uv run pytest -v
 
-# 4. Run application
+# 4. Run application (press B once out of frame to calibrate your clean room plate)
 uv run python -m itachi_crow_fx
 ```
 
-Optional CLI flags:
-- `--config <path>` — Load an alternate TOML config file.
-- `--camera-index <N>` — Override `[camera].device_index`.
-- `--debug-mask` — Start with feathered mask & landmark debug overlay active.
-- `--check` — Validate config and local models without opening a webcam or window.
+<details id="controls--obs-virtual-camera-setup">
+<summary><b>Controls &amp; OBS Virtual Camera setup</b> · Keyboard shortcuts, CLI flags, and Zoom / Teams / Discord</summary>
 
----
-
-## OBS Virtual Camera Setup (Zoom, Microsoft Teams, Discord)
-
-1. Install **OBS Studio** on Windows (which registers the **OBS Virtual Camera** DirectShow filter).
-2. Open OBS Studio once, click **Start Virtual Camera**, then click **Stop Virtual Camera** (ensures the Windows driver is initialized), and close OBS.
-3. Install the `vcam` extra (`uv sync --dev --extra vcam`) and launch `uv run python -m itachi_crow_fx`.
-4. Press `B` to step out of frame for 3 seconds and capture your clean room plate (`assets/background_plate.png`).
-5. In **Zoom**, **Microsoft Teams**, or **Discord**, select **OBS Virtual Camera** as your video input device. Only the clean, HUD-free composited feed is sent to the call.
-
----
-
-## Controls
+#### Controls
 
 | Input | Action |
 | :--- | :--- |
-| **Hand Seal at Chest** (hold ~280 ms, separate to re-arm) | Trigger Vanish (when visible) or Reappear (when invisible) |
-| `V` | Manual trigger: Vanish |
-| `R` | Manual trigger: Reappear |
-| `B` | Capture clean background plate (3-second countdown + 15-frame median) |
-| `M` | Toggle monochrome / desaturated moody grading |
-| `A` | Toggle procedural audio mute |
-| `D` | Toggle segmentation mask & hand/iris landmark debug overlay |
-| `H` | Toggle local preview HUD overlay |
+| **Chest Hand Seal** (~280 ms hold, separate to re-arm) | Trigger Vanish (visible) or Reappear (invisible) |
+| `V` / `R` | Manual Vanish / Manual Reappear |
+| `B` | Capture clean room plate (3 s countdown + 15-frame median stack) |
+| `M` / `A` | Toggle monochrome grading / Mute procedural audio |
+| `D` / `H` | Toggle landmark debug overlay / Toggle local preview HUD |
 | `Q` / `Esc` | Quit cleanly |
 
----
+#### OBS Virtual Camera & CLI Flags
 
-## 720p Peak-Swarm Benchmark
+1. Install **OBS Studio** on Windows, click **Start Virtual Camera** once, then **Stop Virtual Camera** to initialize the DirectShow driver, and close OBS.
+2. Install the optional `vcam` extra (`uv sync --dev --extra vcam`), launch `uv run python -m itachi_crow_fx`, and press `B` to save `assets/background_plate.png`.
+3. Select **OBS Virtual Camera** in Zoom, Microsoft Teams, or Discord.
+4. Useful flags: `--config <path>`, `--camera-index <N>`, `--debug-mask`, `--check`.
 
-Measured with `uv run python scripts/benchmark.py` (120 frames after 15 warmup frames at `1280×720`, active vanish peak):
+</details>
 
-- **Reference Hardware:** Windows 11, AMD64 Family 25 Model 33 Stepping 2, Python 3.12.12, NVIDIA GeForce RTX 3060 Ti (OpenGL 3.3.0 NVIDIA 610.88)
+<details>
+<summary><b>Repository structure &amp; 720p benchmark breakdown</b> · Module architecture and stage latencies</summary>
+
+```text
+itachi-crow-fx/
+├── config.toml                       # Calibrated runtime defaults (timings, swarm, rendering, audio)
+├── scripts/
+│   ├── download_models.py            # One-time local MediaPipe model downloader
+│   ├── render_blender_vfx.py         # Dual-depth collection-split Blender 5.3 Cycles OptiX baker
+│   ├── export_crow_vat.py            # Vertex Animation Texture (.npz) fallback baker
+│   └── benchmark.py                  # 720p peak-swarm headless profiler
+├── assets/
+│   ├── blender/                      # Editable itachi_crow.blend & itachi_swarm_scene.blend
+│   ├── meshes/                       # crow_anim.npz + optional CC0 .obj contract
+│   └── vfx/                          # Pre-rendered dual-depth RGBA plates & erosion masks
+├── src/itachi_crow_fx/
+│   ├── capture.py                    # Single-slot capture thread + median background plate manager
+│   ├── perception.py                 # Local MediaPipe Segmentation, Hands & on-demand Iris
+│   ├── gesture.py                    # Pure NumPy chest hand-seal FSM + hysteresis
+│   ├── timeline.py                   # Nonlinear VFX choreography, zoom, aura & shake curves
+│   ├── swarm.py                      # Pre-allocated 3-layer particle pool fallback physics
+│   ├── plates.py                     # Dual-depth plate streamer + live room black/tint grading
+│   ├── meshes.py / shaders.py        # 3D crow/feather builders + GLSL 330 core shaders
+│   ├── renderer.py                   # ModernGL 4-pass FBO compositor & PBO readback
+│   ├── audio.py                      # Non-blocking NumPy stereo SFX + normalized .wav overrides
+│   ├── vcam.py / hud.py / app.py     # Clean split OBS output, preview HUD & main loop
+└── tests/                            # Headless pytest suites (56 tests, no webcam required)
+```
+
+Measured with `uv run python scripts/benchmark.py` (120 frames after 15 warmup frames at `1280×720`, Windows 11, Python 3.12.12, NVIDIA GeForce RTX 3060 Ti):
 
 | Pipeline Stage | Mean (ms) | p95 (ms) |
 | :--- | ---: | ---: |
@@ -94,71 +152,64 @@ Measured with `uv run python scripts/benchmark.py` (120 frames after 15 warmup f
 | `sim` (timeline + 3-layer pooled physics + erosion bite-map) | 0.428 | 0.635 |
 | `render_readback` (4-pass ModernGL 3.30 + dual-depth compositor + readback) | 5.923 | 6.620 |
 | `hud` (local preview overlay composition) | 1.081 | 1.307 |
-| **Total (excl. webcam & MediaPipe inference)** | **10.623** | **11.577** |
+| **Total (excl. webcam &amp; MediaPipe inference)** | **10.623** | **11.577** |
 
-- **Achieved Pipeline Throughput:** **94.1 FPS** (target `>= 30.0 FPS`, leaving > 22 ms frame budget headroom for webcam capture + MediaPipe inference).
-- When `use_blender_plates = true`, runtime composites dual-depth pre-rendered Blender 5.3.1 Cycles OptiX RGBA plates (`back` + `front`, `assets/vfx/`) anchored live to the user's silhouette with soft room wall shadows and live black-level/warm-tint matching, falling back automatically to the 3D ModernGL VAT swarm.
+</details>
 
----
-
-## Repository Structure
-
-```text
-itachi-crow-fx/
-├── AGENTS.md                        # Engineering rules & WebGL->ModernGL bridge directive
-├── ARCHITECTURE.md                  # Technical blueprint, module layout, GPU pipeline & VFX timeline
-├── PROMPT.md                        # Phased build specification
-├── pyproject.toml                   # uv / PEP 621 config, Ruff & Pytest settings
-├── config.toml                      # Calibrated runtime settings
-├── scripts/
-│   ├── download_models.py           # One-time MediaPipe model downloader (to models/)
-│   ├── render_blender_vfx.py        # Dual-depth Blender Cycles OptiX VFX plate renderer
-│   └── benchmark.py                 # 720p peak-swarm per-stage benchmark
-├── assets/
-│   └── meshes/README.md             # Contract for optional CC0 .obj crow mesh overrides
-├── src/itachi_crow_fx/
-│   ├── __main__.py                  # CLI entry point
-│   ├── config.py                    # Typed TOML loader + validator (pure stdlib)
-│   ├── capture.py                   # Single-slot webcam thread + background plate manager
-│   ├── perception.py                # Local MediaPipe Segmentation, Hands & on-demand Iris
-│   ├── gesture.py                   # Chest hand-seal detector + hysteresis + re-arm (pure NumPy)
-│   ├── timeline.py                  # VFX choreography state machine & easing (pure Python)
-│   ├── swarm.py                     # 3-layer pre-allocated particle pool physics (pure NumPy)
-│   ├── plates.py                    # Dual-depth Blender VFX plate streaming & room color grading
-│   ├── meshes.py                    # Procedural 3D crow, feather & quad builders (+ .obj loader)
-│   ├── shaders.py                   # GLSL 330 core shaders
-│   ├── renderer.py                  # ModernGL offscreen 4-pass FBO compositor & readback
-│   ├── audio.py                     # Non-blocking procedural NumPy SFX + .wav overrides
-│   ├── vcam.py                      # OBS Virtual Camera clean-feed output wrapper
-│   ├── hud.py                       # Local preview window & minimal HUD overlay
-│   └── app.py                       # Main orchestrator loop & stage profiler
-└── tests/                           # Headless pytest suites (config, capture, perception, gesture, timeline, swarm, meshes/gpu, vcam/audio)
-```
-
----
-
-## Dependencies & Licensing
+<details>
+<summary><b>Dependencies, asset credits &amp; licensing</b> · Permissive core + optional GPLv2 virtual camera notice</summary>
 
 | Package | License | Purpose |
 | :--- | :--- | :--- |
 | `opencv-python` | Apache-2.0 | Threaded webcam capture, morphology/feathering, preview window |
 | `mediapipe` | Apache-2.0 | Selfie segmentation, hand landmarks, face/iris landmarks |
 | `numpy` | BSD-3-Clause | Vectorized particle pools, math, procedural audio, frame buffers |
-| `moderngl` | MIT | OpenGL 3.30+ offscreen GPU rendering & hardware instancing |
+| `moderngl` | MIT | OpenGL 3.30+ offscreen GPU rendering &amp; hardware instancing |
 | `sounddevice` | MIT | Non-blocking procedural audio playback |
 | `pytest` (dev) | MIT | Automated headless test suite |
-| `ruff` (dev) | MIT | Linting & formatting |
+| `ruff` (dev) | MIT | Linting &amp; formatting |
 | `pyvirtualcam` *(optional `vcam` extra)* | **GPLv2** | Virtual camera output (OBS Virtual Camera) |
 
-- **Blender Cycles VFX Plates (`assets/vfx/`):** Pre-rendered at `1280×720 @ 30 FPS` in Blender 5.3.1 Cycles OptiX (`scripts/render_blender_vfx.py` from `assets/blender/itachi_swarm_scene.blend`) using real optical motion blur, DoF, and **["Crow Ascend"](https://sketchfab.com/3d-models/crow-ascend-e2e6d407b18547d2a9ed37a1707042e1)** by **Lahcen.el** (**CC BY 4.0**).
-- **Agent Skills:** Third-party MIT/Apache-2.0 skills in `.agents/skills/` (including `el4cteo/blender-skills` and `affaan-m/ecc`) retain their original licenses; license texts are stored under `.agents/skills/LICENSES/`.
-- **Virtual Camera License Notice (`pyvirtualcam`):** `pyvirtualcam` is GPLv2 (copyleft) and isolated under `[project.optional-dependencies] vcam` so core CI and non-`vcam` usage stay strictly permissive (MIT / BSD-3-Clause / Apache-2.0).
+- **3D Raven Model &amp; Cycles Plates (`assets/vfx/`):** Uses **["Crow Ascend"](https://sketchfab.com/3d-models/crow-ascend-e2e6d407b18547d2a9ed37a1707042e1)** by **Lahcen.el** (**CC BY 4.0**), animated and rendered in Blender 5.3.1 Cycles OptiX via `scripts/render_blender_vfx.py`.
+- **Agent Skills:** Third-party skills under `.agents/skills/` retain their original MIT/Apache-2.0 licenses in `.agents/skills/LICENSES/`.
+- **Virtual Camera License Notice:** `pyvirtualcam` is GPLv2 (copyleft) and isolated under `[project.optional-dependencies] vcam` so core usage remains strictly permissive.
+- **Troubleshooting &amp; Accessibility:** Soft front-facing lighting yields the cleanest segmentation and hand-seal edges. Always press `B` on an empty room once before vanishing. Set `reduced_motion = true` in `config.toml` to disable the Tsukuyomi flash, chromatic aberration, camera shake, and dolly zoom.
+
+</details>
+
+## Technologies
+
+<p align="center">
+  <b>Rendering &amp; 3D</b><br/>
+  <img alt="Python" src="https://img.shields.io/badge/Python-286097?style=flat-square&logo=python&logoColor=white" />
+  <img alt="ModernGL" src="https://img.shields.io/badge/ModernGL-164C74?style=flat-square&logo=opengl&logoColor=white" />
+  <img alt="GLSL 330" src="https://img.shields.io/badge/GLSL%20330-2466A6?style=flat-square&logo=opengl&logoColor=white" />
+  <img alt="Blender 5.3" src="https://img.shields.io/badge/Blender%20Cycles-A84B09?style=flat-square&logo=blender&logoColor=white" />
+  <img alt="NumPy" src="https://img.shields.io/badge/NumPy-28548A?style=flat-square&logo=numpy&logoColor=white" />
+</p>
+
+<p align="center">
+  <b>Vision, Audio &amp; Output</b><br/>
+  <img alt="MediaPipe" src="https://img.shields.io/badge/MediaPipe-007166?style=flat-square&logo=google&logoColor=white" />
+  <img alt="OpenCV" src="https://img.shields.io/badge/OpenCV-006D70?style=flat-square&logo=opencv&logoColor=white" />
+  <img alt="OBS Virtual Camera" src="https://img.shields.io/badge/OBS%20Virtual%20Cam-15556F?style=flat-square&logo=obsstudio&logoColor=white" />
+  <img alt="sounddevice" src="https://img.shields.io/badge/Audio%20SFX-20454C?style=flat-square" />
+</p>
+
+<p align="center">
+  <b>Tooling</b><br/>
+  <img alt="uv" src="https://img.shields.io/badge/uv-40308B?style=flat-square" />
+  <img alt="pytest" src="https://img.shields.io/badge/pytest-345D94?style=flat-square&logo=pytest&logoColor=white" />
+  <img alt="Ruff" src="https://img.shields.io/badge/Ruff-6D4D0D?style=flat-square&logo=ruff&logoColor=white" />
+  <img alt="Git" src="https://img.shields.io/badge/Git-B73821?style=flat-square&logo=git&logoColor=white" />
+</p>
 
 ---
 
-## Known Limitations & Troubleshooting
-
-- **Lighting & Segmentation:** Backlit windows or very dim lighting degrade MediaPipe hand and segmentation edges. Front-facing soft room lighting yields the cleanest mask and most reliable seal detection.
-- **Background Plate Calibration:** Always capture a clean background plate (`B`) before triggering Vanish for seamless room replacement. If triggered uncalibrated, `itachi-crow-fx` falls back to a heavily blurred inpainted snapshot and displays a HUD reminder.
-- **Virtual Camera Unavailable:** If `vcam` fails to open, verify `uv sync --extra vcam` was run and OBS Studio's Virtual Camera driver is installed; the local preview continues running cleanly.
-- **Motion Sensitivity:** Set `reduced_motion = true` under `[timeline]` in `config.toml` to disable the crimson impact flash and chromatic aberration while keeping the dissolve and crow swarm.
+<p align="center">
+  <strong>Built by Cauã Vitor Figueredo Silva</strong><br/>
+  <a href="https://takaokensei.github.io/takaokensei/?lang=en">Portfolio</a> ·
+  <a href="https://github.com/takaokensei">GitHub</a> ·
+  <a href="https://www.linkedin.com/in/caua-vitor/">LinkedIn</a> ·
+  <a href="mailto:cauavitorfigueredo@gmail.com">cauavitorfigueredo@gmail.com</a>
+</p>

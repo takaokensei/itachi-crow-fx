@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 320" width="600" height="320" role="img" aria-label="Clean split virtual camera output contract">
+  <rect width="600" height="320" rx="13" fill="#0C1629" stroke="#1E2D4A" stroke-width="2"/>
+
+  <text x="24" y="34" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#80DEEB">Clean Split Output Contract</text>
+  <text x="24" y="54" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" fill="#94A3B8">Zero HUD leakage into Zoom, Microsoft Teams, or Discord</text>
+
+  <!-- Nodes -->
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <!-- Input -->
+    <rect x="24" y="110" width="136" height="96" rx="8" fill="#13223D" stroke="#253A5E"/>
+    <text x="92" y="142" text-anchor="middle" font-size="13" font-weight="700" fill="#F1F5F9">Webcam</text>
+    <text x="92" y="162" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" fill="#94A3B8">Single-slot</text>
+    <text x="92" y="178" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" fill="#94A3B8">1280x720 @ 30</text>
+
+    <!-- Core GPU -->
+    <rect x="196" y="92" width="166" height="132" rx="8" fill="#15284A" stroke="#80DEEB" stroke-opacity="0.7"/>
+    <text x="279" y="122" text-anchor="middle" font-size="13" font-weight="700" fill="#80DEEB">Local Pipeline</text>
+    <text x="279" y="146" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" fill="#E2E8F0">MediaPipe Tasks</text>
+    <text x="279" y="164" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" fill="#E2E8F0">Gesture + Timeline</text>
+    <text x="279" y="182" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" fill="#E2E8F0">ModernGL 4-Pass</text>
+    <text x="279" y="204" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" fill="#34D399">clean_rgb (RGB8)</text>
+
+    <!-- Output A: OBS Virtual Cam -->
+    <rect x="404" y="84" width="172" height="68" rx="8" fill="#102928" stroke="#34D399"/>
+    <text x="490" y="108" text-anchor="middle" font-size="13" font-weight="700" fill="#6EE7B7">OBS Virtual Cam</text>
+    <text x="490" y="126" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" fill="#D1FAE5">HUD-free feed</text>
+    <text x="490" y="141" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10" fill="#6EE7B7">Zoom · Teams · Discord</text>
+
+    <!-- Output B: Desktop Preview -->
+    <rect x="404" y="172" width="172" height="68" rx="8" fill="#17233B" stroke="#60A5FA"/>
+    <text x="490" y="196" text-anchor="middle" font-size="13" font-weight="700" fill="#93C5FD">Desktop Preview</text>
+    <text x="490" y="214" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" fill="#DBEAFE">hud.py overlay copy</text>
+    <text x="490" y="229" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10" fill="#93C5FD">FPS · state · debug mask</text>
+  </g>
+
+  <!-- Arrows -->
+  <g stroke="#80DEEB" stroke-width="2" fill="none">
+    <line x1="160" y1="158" x2="190" y2="158"/>
+    <path d="M 186,153 L 194,158 L 186,163" fill="#80DEEB" stroke="none"/>
+    <path d="M 362,142 C 380,142 380,118 398,118" stroke="#34D399"/>
+    <path d="M 394,113 L 402,118 L 394,123" fill="#34D399" stroke="none"/>
+    <path d="M 362,174 C 380,174 380,206 398,206" stroke="#60A5FA"/>
+    <path d="M 394,201 L 402,206 L 394,211" fill="#60A5FA" stroke="none"/>
+  </g>
+
+  <!-- Offline footer note -->
+  <rect x="24" y="264" width="552" height="36" rx="8" fill="#13223D" stroke="#253A5E"/>
+  <text x="300" y="287" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11.5" fill="#94A3B8">Zero runtime HTTP calls · Zero telemetry · Models loaded strictly from models/</text>
+</svg>
