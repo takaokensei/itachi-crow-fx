@@ -11,19 +11,23 @@ import numpy as np
 
 from itachi_crow_fx.config import RenderingConfig, SwarmConfig
 from itachi_crow_fx.meshes import (
+    CrowAnimData,
     MeshData,
     build_billboard_quad_mesh,
     build_feather_mesh,
     load_crow_mesh,
+    try_load_crow_anim,
 )
 from itachi_crow_fx.shaders import (
     COMPOSITE_FRAG,
     CROW_FRAG,
+    CROW_VAT_VERT,
     CROW_VERT,
     FEATHER_FRAG,
     FEATHER_VERT,
     FULLSCREEN_VERT,
     IRIS_FRAG,
+    PLATE_OVERLAY_FRAG,
     POSTFX_FRAG,
     SMOKE_FRAG,
     SMOKE_VERT,
@@ -79,6 +83,16 @@ class RenderParams:
     monochrome: bool = False
     use_erosion_mask: bool = False
     shadow_strength: float = 0.0
+    left_iris_radius: float = 0.0085
+    right_iris_radius: float = 0.0085
+    left_eye_box: tuple[float, float, float, float] | None = None
+    right_eye_box: tuple[float, float, float, float] | None = None
+    camera_shake: float = 0.0
+    film_grain: float = 0.018
+    plate_black_floor: tuple[float, float, float] = (0.02, 0.02, 0.025)
+    plate_color_tint: tuple[float, float, float] = (1.0, 1.0, 1.0)
+    aura_intensity: float = 0.0
+    camera_zoom: float = 0.0
 
 
 class ModernGLRenderer:
@@ -148,6 +162,26 @@ class ModernGLRenderer:
         self._erosion_tex.repeat_y = False
         self._erosion_tex.write(np.zeros((EROSION_HEIGHT, EROSION_WIDTH), dtype=np.float32))
 
+        self._plate_rgb_tex = self._ctx.texture((width, height), components=3, dtype="f1")
+        self._plate_rgb_tex.filter = (moderngl.LINEAR, moderngl.LINEAR)
+        self._plate_rgb_tex.repeat_x = False
+        self._plate_rgb_tex.repeat_y = False
+
+        self._plate_alpha_tex = self._ctx.texture((width, height), components=1, dtype="f1")
+        self._plate_alpha_tex.filter = (moderngl.LINEAR, moderngl.LINEAR)
+        self._plate_alpha_tex.repeat_x = False
+        self._plate_alpha_tex.repeat_y = False
+
+        self._back_plate_rgb_tex = self._ctx.texture((width, height), components=3, dtype="f1")
+        self._back_plate_rgb_tex.filter = (moderngl.LINEAR, moderngl.LINEAR)
+        self._back_plate_rgb_tex.repeat_x = False
+        self._back_plate_rgb_tex.repeat_y = False
+
+        self._back_plate_alpha_tex = self._ctx.texture((width, height), components=1, dtype="f1")
+        self._back_plate_alpha_tex.filter = (moderngl.LINEAR, moderngl.LINEAR)
+        self._back_plate_alpha_tex.repeat_x = False
+        self._back_plate_alpha_tex.repeat_y = False
+
         # Shader programs
         self._composite_prog = self._ctx.program(
             vertex_shader=FULLSCREEN_VERT,
@@ -163,6 +197,8 @@ class ModernGLRenderer:
             vertex_shader=FULLSCREEN_VERT,
             fragment_shader=IRIS_FRAG,
         )
+        self._iris_prog["u_mask_tex"] = 2
+        self._iris_prog["u_erosion_tex"] = 3
         self._iris_prog["u_resolution"] = (float(width), float(height))
 
         self._smoke_prog = self._ctx.program(
@@ -171,14 +207,48 @@ class ModernGLRenderer:
         )
         self._smoke_prog["u_proj"].write(proj_bytes)
 
+        crow_anim: CrowAnimData | None = None
+        if not render_config.custom_crow_obj.strip() and render_config.crow_anim_npz.strip():
+            crow_anim = try_load_crow_anim(render_config.crow_anim_npz, base_dir=base_dir)
+
+        self._use_vat = crow_anim is not None
+        self._vat_pos_tex: moderngl.Texture | None = None
+        self._vat_norm_tex: moderngl.Texture | None = None
+
         self._crow_prog = self._ctx.program(
-            vertex_shader=CROW_VERT,
+            vertex_shader=CROW_VAT_VERT if self._use_vat else CROW_VERT,
             fragment_shader=CROW_FRAG,
         )
         self._crow_prog["u_proj"].write(proj_bytes)
         self._crow_prog["u_crow_albedo"] = self._crow_albedo
         self._crow_prog["u_rim_intensity"] = float(render_config.rim_light_intensity)
         self._crow_prog["u_motion_blur"] = float(render_config.motion_blur_strength)
+
+        if crow_anim is not None:
+            v_cnt = crow_anim.vertex_count
+            f_cnt = crow_anim.frame_count
+            pos_rgba = np.ones((f_cnt, v_cnt, 4), dtype=np.float32)
+            pos_rgba[:, :, :3] = crow_anim.positions
+            norm_rgba = np.zeros((f_cnt, v_cnt, 4), dtype=np.float32)
+            norm_rgba[:, :, :3] = crow_anim.normals
+
+            self._vat_pos_tex = self._ctx.texture((v_cnt, f_cnt), components=4, dtype="f4")
+            self._vat_pos_tex.filter = (moderngl.NEAREST, moderngl.NEAREST)
+            self._vat_pos_tex.repeat_x = False
+            self._vat_pos_tex.repeat_y = False
+            self._vat_pos_tex.write(np.ascontiguousarray(pos_rgba).tobytes())
+
+            self._vat_norm_tex = self._ctx.texture((v_cnt, f_cnt), components=4, dtype="f4")
+            self._vat_norm_tex.filter = (moderngl.NEAREST, moderngl.NEAREST)
+            self._vat_norm_tex.repeat_x = False
+            self._vat_norm_tex.repeat_y = False
+            self._vat_norm_tex.write(np.ascontiguousarray(norm_rgba).tobytes())
+
+            self._crow_prog["u_vat_pos_tex"] = 4
+            self._crow_prog["u_vat_norm_tex"] = 5
+            self._crow_prog["u_loop_frames"] = int(crow_anim.loop_frames)
+            self._crow_prog["u_tuck_frame"] = int(crow_anim.tuck_frame)
+            self._crow_prog["u_anim_fps"] = float(crow_anim.anim_fps)
 
         self._feather_prog = self._ctx.program(
             vertex_shader=FEATHER_VERT,
@@ -194,13 +264,31 @@ class ModernGLRenderer:
         )
         self._postfx_prog["u_scene_tex"] = 0
 
+        self._plate_prog = self._ctx.program(
+            vertex_shader=FULLSCREEN_VERT,
+            fragment_shader=PLATE_OVERLAY_FRAG,
+        )
+        self._plate_prog["u_plate_rgb_tex"] = 6
+        self._plate_prog["u_plate_alpha_tex"] = 7
+
         # Static mesh buffers & VAOs
         quad_mesh = build_billboard_quad_mesh()
-        crow_mesh = load_crow_mesh(render_config.custom_crow_obj, base_dir=base_dir)
         feather_mesh = build_feather_mesh()
 
         self._quad_vbo, self._quad_ibo = self._upload_mesh(quad_mesh)
-        self._crow_vbo, self._crow_ibo = self._upload_mesh(crow_mesh)
+        if crow_anim is not None:
+            vids = np.arange(crow_anim.vertex_count, dtype=np.float32)
+            self._crow_vbo = self._ctx.buffer(vids.tobytes())
+            self._crow_ibo = self._ctx.buffer(
+                np.ascontiguousarray(crow_anim.indices, dtype=np.uint32).tobytes()
+            )
+            crow_mesh_layout = "1f"
+            crow_mesh_attrs: tuple[str, ...] = ("a_vid",)
+        else:
+            crow_mesh = load_crow_mesh(render_config.custom_crow_obj, base_dir=base_dir)
+            self._crow_vbo, self._crow_ibo = self._upload_mesh(crow_mesh)
+            crow_mesh_layout = crow_mesh.layout
+            crow_mesh_attrs = crow_mesh.attributes
         self._feather_vbo, self._feather_ibo = self._upload_mesh(feather_mesh)
 
         self._composite_vao = self._ctx.vertex_array(
@@ -215,6 +303,11 @@ class ModernGLRenderer:
         )
         self._postfx_vao = self._ctx.vertex_array(
             self._postfx_prog,
+            [(self._quad_vbo, quad_mesh.layout, *quad_mesh.attributes)],
+            index_buffer=self._quad_ibo,
+        )
+        self._plate_vao = self._ctx.vertex_array(
+            self._plate_prog,
             [(self._quad_vbo, quad_mesh.layout, *quad_mesh.attributes)],
             index_buffer=self._quad_ibo,
         )
@@ -251,23 +344,43 @@ class ModernGLRenderer:
             ],
             index_buffer=self._quad_ibo,
         )
-        self._crow_vao = self._ctx.vertex_array(
-            self._crow_prog,
-            [
-                (self._crow_vbo, crow_mesh.layout, *crow_mesh.attributes),
-                (
-                    self._crow_inst_vbo,
-                    "3f 3f 1f 1f 1f 1f 8x /i",
-                    "i_pos",
-                    "i_vel",
-                    "i_scale",
-                    "i_phase",
-                    "i_alpha",
-                    "i_bank",
-                ),
-            ],
-            index_buffer=self._crow_ibo,
-        )
+        if self._use_vat:
+            self._crow_vao = self._ctx.vertex_array(
+                self._crow_prog,
+                [
+                    (self._crow_vbo, crow_mesh_layout, *crow_mesh_attrs),
+                    (
+                        self._crow_inst_vbo,
+                        "3f 3f 1f 1f 1f 1f 1f 4x /i",
+                        "i_pos",
+                        "i_vel",
+                        "i_scale",
+                        "i_phase",
+                        "i_alpha",
+                        "i_bank",
+                        "i_life",
+                    ),
+                ],
+                index_buffer=self._crow_ibo,
+            )
+        else:
+            self._crow_vao = self._ctx.vertex_array(
+                self._crow_prog,
+                [
+                    (self._crow_vbo, crow_mesh_layout, *crow_mesh_attrs),
+                    (
+                        self._crow_inst_vbo,
+                        "3f 3f 1f 1f 1f 1f 8x /i",
+                        "i_pos",
+                        "i_vel",
+                        "i_scale",
+                        "i_phase",
+                        "i_alpha",
+                        "i_bank",
+                    ),
+                ],
+                index_buffer=self._crow_ibo,
+            )
         self._feather_vao = self._ctx.vertex_array(
             self._feather_prog,
             [
@@ -329,10 +442,19 @@ class ModernGLRenderer:
         crow_count: int | None = None,
         feather_instances: np.ndarray | None = None,
         feather_count: int | None = None,
+        plate_rgb: np.ndarray | None = None,
+        plate_alpha: np.ndarray | None = None,
+        plate_offset_uv: tuple[float, float] = (0.0, 0.0),
+        plate_scale: float = 1.0,
+        back_plate_rgb: np.ndarray | None = None,
+        back_plate_alpha: np.ndarray | None = None,
     ) -> np.ndarray:
         """Execute the 4-pass GPU pipeline and return a clean HUD-free RGB uint8 frame."""
         if self._released:
             raise RuntimeError("ModernGLRenderer has already been released.")
+
+        has_back_plate = back_plate_rgb is not None and back_plate_alpha is not None
+        has_front_plate = plate_rgb is not None and plate_alpha is not None
 
         if params.dissolve < 0.999 or params.use_erosion_mask:
             self._cam_tex.write(np.ascontiguousarray(cam_rgb, dtype=np.uint8))
@@ -346,6 +468,8 @@ class ModernGLRenderer:
             0.001 < params.dissolve < 0.999
             or params.use_erosion_mask
             or params.shadow_strength > 0.001
+            or has_back_plate
+            or params.iris_intensity > 0.001
         ):
             self._mask_tex.write(np.ascontiguousarray(person_mask, dtype=np.float32))
         if erosion_mask is not None and params.use_erosion_mask:
@@ -354,7 +478,7 @@ class ModernGLRenderer:
         self._scene_fbo.use()
         self._ctx.viewport = (0, 0, self._width, self._height)
 
-        # Pass 1: Composite, Crow-Coupled Erosion & Shadow
+        # Pass 1: Composite, Crow-Coupled Erosion & Dual-Depth Room/Shadow/Back-Crows
         self._ctx.disable(moderngl.DEPTH_TEST)
         self._ctx.disable(moderngl.BLEND)
         self._cam_tex.use(0)
@@ -366,18 +490,88 @@ class ModernGLRenderer:
         self._composite_prog["u_time"] = float(params.time_s)
         self._composite_prog["u_use_erosion"] = 1.0 if params.use_erosion_mask else 0.0
         self._composite_prog["u_shadow_strength"] = float(max(0.0, params.shadow_strength))
-        self._composite_vao.render()
+        self._composite_prog["u_erosion_offset"] = (
+            float(plate_offset_uv[0]),
+            float(plate_offset_uv[1]),
+        )
+        self._composite_prog["u_erosion_scale"] = float(plate_scale)
 
-        # Pass 2: Additive Screen-Space Red Iris Glow
+        if has_back_plate:
+            assert back_plate_rgb is not None and back_plate_alpha is not None
+            self._composite_prog["u_layer_mode"] = 1.0  # Room background only
+            self._composite_vao.render()
+
+            self._back_plate_rgb_tex.write(np.ascontiguousarray(back_plate_rgb, dtype=np.uint8))
+            self._back_plate_alpha_tex.write(np.ascontiguousarray(back_plate_alpha, dtype=np.uint8))
+
+            self._ctx.enable(moderngl.BLEND)
+            self._plate_prog["u_plate_offset"] = (
+                float(plate_offset_uv[0]),
+                float(plate_offset_uv[1]),
+            )
+            self._plate_prog["u_plate_scale"] = float(plate_scale)
+            self._plate_prog["u_bg_gain"] = float(params.bg_gain)
+            self._plate_prog["u_black_floor"] = tuple(float(c) for c in params.plate_black_floor)
+            self._plate_prog["u_color_tint"] = tuple(float(c) for c in params.plate_color_tint)
+
+            # Soft wall shadow from back & front crows onto background room wall
+            self._ctx.blend_func = (moderngl.SRC_ALPHA, moderngl.ONE_MINUS_SRC_ALPHA)
+            self._plate_prog["u_shadow_mode"] = 1.0
+            self._plate_prog["u_shadow_offset"] = (0.014, 0.018)
+            self._back_plate_rgb_tex.use(6)
+            self._back_plate_alpha_tex.use(7)
+            self._plate_vao.render()
+
+            # Back-layer Cycles crows behind eroded user silhouette
+            self._ctx.blend_func = (moderngl.ONE, moderngl.ONE_MINUS_SRC_ALPHA)
+            self._plate_prog["u_shadow_mode"] = 0.0
+            self._plate_prog["u_shadow_offset"] = (0.0, 0.0)
+            self._plate_vao.render()
+
+            # Eroded person silhouette on top of back-layer crows
+            self._ctx.blend_func = (moderngl.SRC_ALPHA, moderngl.ONE_MINUS_SRC_ALPHA)
+            self._cam_tex.use(0)
+            self._bg_tex.use(1)
+            self._mask_tex.use(2)
+            self._erosion_tex.use(3)
+            self._composite_prog["u_layer_mode"] = 2.0
+            self._composite_vao.render()
+            self._ctx.disable(moderngl.BLEND)
+        else:
+            self._composite_prog["u_layer_mode"] = 0.0
+            self._composite_vao.render()
+
+        # Pass 2: 3D Eyelid-Clipped Mangekyou Sharingan Overlay (clipped by person survival)
         if params.iris_intensity > 0.001 and (
             params.left_iris_xy is not None or params.right_iris_xy is not None
         ):
             self._ctx.enable(moderngl.BLEND)
-            self._ctx.blend_func = (moderngl.ONE, moderngl.ONE)
-            self._iris_prog["u_left_iris"] = params.left_iris_xy or (0.0, 0.0)
-            self._iris_prog["u_right_iris"] = params.right_iris_xy or (0.0, 0.0)
+            self._ctx.blend_func = (moderngl.SRC_ALPHA, moderngl.ONE_MINUS_SRC_ALPHA)
+            self._mask_tex.use(2)
+            self._erosion_tex.use(3)
+            left_xy = params.left_iris_xy or (0.0, 0.0)
+            right_xy = params.right_iris_xy or (0.0, 0.0)
+            self._iris_prog["u_left_iris"] = left_xy
+            self._iris_prog["u_right_iris"] = right_xy
             self._iris_prog["u_left_valid"] = 1.0 if params.left_iris_xy is not None else 0.0
             self._iris_prog["u_right_valid"] = 1.0 if params.right_iris_xy is not None else 0.0
+            self._iris_prog["u_left_radius"] = float(params.left_iris_radius)
+            self._iris_prog["u_right_radius"] = float(params.right_iris_radius)
+            self._iris_prog["u_left_eye_box"] = (
+                params.left_eye_box if params.left_eye_box is not None else (*left_xy, 0.0, 0.0)
+            )
+            self._iris_prog["u_right_eye_box"] = (
+                params.right_eye_box if params.right_eye_box is not None else (*right_xy, 0.0, 0.0)
+            )
+            self._iris_prog["u_time"] = float(params.time_s)
+            self._iris_prog["u_dissolve"] = float(np.clip(params.dissolve, 0.0, 1.0))
+            self._iris_prog["u_use_erosion"] = 1.0 if params.use_erosion_mask else 0.0
+            self._iris_prog["u_has_mask"] = 1.0 if person_mask is not None else 0.0
+            self._iris_prog["u_erosion_offset"] = (
+                float(plate_offset_uv[0]),
+                float(plate_offset_uv[1]),
+            )
+            self._iris_prog["u_erosion_scale"] = float(plate_scale)
             self._iris_prog["u_iris_intensity"] = float(
                 params.iris_intensity * self._render_config.iris_glow_intensity
             )
@@ -404,10 +598,13 @@ class ModernGLRenderer:
             self._scene_fbo.use()
 
             self._ctx.enable(moderngl.DEPTH_TEST)
+            if self._vat_pos_tex is not None and self._vat_norm_tex is not None:
+                self._vat_pos_tex.use(4)
+                self._vat_norm_tex.use(5)
             self._crow_prog["u_time"] = float(params.time_s)
 
             samples = max(1, int(self._render_config.motion_blur_samples))
-            shutter_span = 0.11 * float(self._render_config.motion_blur_strength)
+            shutter_span = 0.048 * float(self._render_config.motion_blur_strength)
             if samples > 1 and shutter_span > 1e-4:
                 self._scene_fbo.depth_mask = False
                 self._scene_fbo.use()
@@ -415,7 +612,7 @@ class ModernGLRenderer:
                 for k in range(samples):
                     frac = k / denom  # 0.0 (trailing edge) -> 1.0 (current frame)
                     bell = 0.55 + 0.45 * math.sin(frac * math.pi)
-                    weight = min(0.85, (3.1 / samples) * bell)
+                    weight = min(0.82, (2.7 / samples) * bell)
                     self._crow_prog["u_shutter_dt"] = -shutter_span * (1.0 - frac)
                     self._crow_prog["u_sample_weight"] = weight
                     self._crow_vao.render(instances=crow_n)
@@ -442,6 +639,30 @@ class ModernGLRenderer:
             self._scene_fbo.depth_mask = True
             self._scene_fbo.use()
 
+        # Pass 3B: Pre-rendered Blender Cycles Premultiplied RGBA Plate Overlay (front layer)
+        if has_front_plate:
+            assert plate_rgb is not None and plate_alpha is not None
+            rgb_in = np.ascontiguousarray(plate_rgb, dtype=np.uint8)
+            alpha_in = np.ascontiguousarray(plate_alpha, dtype=np.uint8)
+            self._plate_rgb_tex.write(rgb_in)
+            self._plate_alpha_tex.write(alpha_in)
+            self._ctx.disable(moderngl.DEPTH_TEST)
+            self._ctx.enable(moderngl.BLEND)
+            self._ctx.blend_func = (moderngl.ONE, moderngl.ONE_MINUS_SRC_ALPHA)
+            self._plate_rgb_tex.use(6)
+            self._plate_alpha_tex.use(7)
+            self._plate_prog["u_plate_offset"] = (
+                float(plate_offset_uv[0]),
+                float(plate_offset_uv[1]),
+            )
+            self._plate_prog["u_plate_scale"] = float(plate_scale)
+            self._plate_prog["u_bg_gain"] = float(params.bg_gain)
+            self._plate_prog["u_black_floor"] = tuple(float(c) for c in params.plate_black_floor)
+            self._plate_prog["u_color_tint"] = tuple(float(c) for c in params.plate_color_tint)
+            self._plate_prog["u_shadow_mode"] = 0.0
+            self._plate_prog["u_shadow_offset"] = (0.0, 0.0)
+            self._plate_vao.render()
+
         # Pass 4: PostFX -> clean RGB8 output FBO
         self._output_fbo.use()
         self._ctx.disable(moderngl.DEPTH_TEST)
@@ -451,6 +672,11 @@ class ModernGLRenderer:
         self._postfx_prog["u_chromatic_aberration"] = float(max(0.0, params.chromatic_aberration))
         self._postfx_prog["u_vignette"] = float(max(0.0, params.vignette))
         self._postfx_prog["u_monochrome"] = 1.0 if params.monochrome else 0.0
+        self._postfx_prog["u_time"] = float(params.time_s)
+        self._postfx_prog["u_camera_shake"] = float(max(0.0, params.camera_shake))
+        self._postfx_prog["u_film_grain"] = float(max(0.0, params.film_grain))
+        self._postfx_prog["u_aura"] = float(np.clip(params.aura_intensity, 0.0, 1.0))
+        self._postfx_prog["u_camera_zoom"] = float(max(0.0, params.camera_zoom))
         self._postfx_vao.render()
 
         self._output_fbo.read_into(self._readback_buf, components=3)
@@ -472,6 +698,7 @@ class ModernGLRenderer:
             self._composite_vao,
             self._iris_vao,
             self._postfx_vao,
+            self._plate_vao,
             self._smoke_inst_vbo,
             self._crow_inst_vbo,
             self._feather_inst_vbo,
@@ -487,6 +714,7 @@ class ModernGLRenderer:
             self._crow_prog,
             self._feather_prog,
             self._postfx_prog,
+            self._plate_prog,
             self._scene_fbo,
             self._output_fbo,
             self._scene_depth,
@@ -496,8 +724,16 @@ class ModernGLRenderer:
             self._bg_tex,
             self._mask_tex,
             self._erosion_tex,
+            self._plate_rgb_tex,
+            self._plate_alpha_tex,
+            self._back_plate_rgb_tex,
+            self._back_plate_alpha_tex,
         ):
             obj.release()
+        if self._vat_pos_tex is not None:
+            self._vat_pos_tex.release()
+        if self._vat_norm_tex is not None:
+            self._vat_norm_tex.release()
         self._ctx.release()
 
     def __enter__(self) -> ModernGLRenderer:

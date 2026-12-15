@@ -344,16 +344,22 @@ class CrowSwarmSimulation:
         cx, cy, cz = mask_uv_to_world(cu, cv, _DEFAULT_Z, self._fov_y_deg, self._aspect)
         self._centroid_world[:] = (float(cx), float(cy), float(cz))
 
-        # Spatially coherent release wave: organic patches peel off sequentially (~0.34s -> 1.38s).
-        cluster = np.sin(u_c * 13.0 + 0.4) * np.cos(v_c * 11.0 - 0.3) * 0.30 + self._rng.uniform(
-            -0.18, 0.18, size=n_crows
+        # Pioneer crows peel from upper-right face/hand edge first (0.32..0.52s), then body wave (0.54..1.25s).
+        cluster = np.sin(u_c * 13.0 + 0.4) * np.cos(v_c * 11.0 - 0.3) * 0.26 + self._rng.uniform(
+            -0.16, 0.16, size=n_crows
         )
-        wave_score = 0.55 * u_c - 0.35 * v_c + cluster
+        wave_score = 0.55 * (1.0 - u_c) + 0.45 * v_c + cluster
         order = np.argsort(wave_score)
         release_times = np.empty(n_crows, dtype=np.float32)
-        release_times[order] = np.linspace(0.34, 1.38, n_crows, dtype=np.float32)
+        n_pioneer = min(3, n_crows)
+        if n_pioneer > 0:
+            release_times[order[:n_pioneer]] = np.linspace(0.32, 0.52, n_pioneer, dtype=np.float32)
+        if n_crows > n_pioneer:
+            release_times[order[n_pioneer:]] = np.linspace(
+                0.54, 1.25, n_crows - n_pioneer, dtype=np.float32
+            )
 
-        z_c = _DEFAULT_Z + self._rng.uniform(-0.22, 0.22, size=n_crows).astype(np.float32)
+        z_c = _DEFAULT_Z + self._rng.uniform(-0.20, 0.20, size=n_crows).astype(np.float32)
         x_c, y_c, z_c = mask_uv_to_world(u_c, v_c, z_c, self._fov_y_deg, self._aspect)
 
         dx = x_c - cx
@@ -361,14 +367,14 @@ class CrowSwarmSimulation:
         radial_len = np.maximum(0.08, np.hypot(dx, dy))
         dir_x = dx / radial_len + self._rng.uniform(-0.55, 0.55, size=n_crows).astype(np.float32)
         dir_y = (
-            dy / radial_len + 0.35 + self._rng.uniform(-0.30, 0.40, size=n_crows).astype(np.float32)
+            dy / radial_len + 0.48 + self._rng.uniform(-0.20, 0.48, size=n_crows).astype(np.float32)
         )
-        # ~30% burst toward the virtual lens for dramatic close-up motion-blur passes.
-        forward_mask = self._rng.random(n_crows) < 0.30
+        # ~55% burst upward and toward the camera lens so spread-wing silhouettes fill the frame.
+        forward_mask = self._rng.random(n_crows) < 0.55
         dir_z = np.where(
             forward_mask,
-            self._rng.uniform(0.55, 1.05, size=n_crows),
-            self._rng.uniform(-0.65, 0.20, size=n_crows),
+            self._rng.uniform(0.55, 1.15, size=n_crows),
+            self._rng.uniform(-0.55, 0.25, size=n_crows),
         ).astype(np.float32)
 
         dir_norm = np.maximum(1e-4, np.sqrt(dir_x * dir_x + dir_y * dir_y + dir_z * dir_z))
@@ -388,7 +394,7 @@ class CrowSwarmSimulation:
         c.anchor_uv[:, 0] = u_c
         c.anchor_uv[:, 1] = v_c
         c.release_t[:] = release_times
-        c.max_life[:] = self._rng.uniform(2.10, 2.85, size=n_crows).astype(np.float32)
+        c.max_life[:] = self._rng.uniform(1.65, 2.25, size=n_crows).astype(np.float32)
         c.life[:] = c.max_life
         c.base_scale[:] = self._rng.uniform(0.42, 0.78, size=n_crows).astype(np.float32)
         c.scale[:] = c.base_scale * 0.35
@@ -409,20 +415,20 @@ class CrowSwarmSimulation:
         self._update_centroid_from_mask(person_mask)
         cx, cy, cz = self._centroid_world
 
-        # Act 1 (t=0.00s): ~80 long feathers swirling gently from outer perimeter.
-        n_f = min(80, int(self._feathers.capacity * 0.55))
+        # Act 1 (t=0.00s): ~70 feathers swirling across the room before crows swoop in.
+        n_f = min(70, int(self._feathers.capacity * 0.50))
         f_ang = self._rng.uniform(0.0, 2.0 * math.pi, size=n_f).astype(np.float32)
-        f_rad = self._rng.uniform(1.3, 2.9, size=n_f).astype(np.float32)
+        f_rad = self._rng.uniform(1.1, 2.6, size=n_f).astype(np.float32)
         f = self._feathers
         f.pos[:n_f, 0] = cx + f_rad * np.cos(f_ang)
         f.pos[:n_f, 1] = cy + f_rad * np.sin(f_ang) * 0.72
-        f.pos[:n_f, 2] = cz + self._rng.uniform(-0.4, 0.4, size=n_f).astype(np.float32)
-        f.vel[:n_f, 0] = -np.sin(f_ang) * 1.1
-        f.vel[:n_f, 1] = np.cos(f_ang) * 1.1
+        f.pos[:n_f, 2] = cz + self._rng.uniform(-0.5, 0.4, size=n_f).astype(np.float32)
+        f.vel[:n_f, 0] = -np.sin(f_ang) * 1.25
+        f.vel[:n_f, 1] = np.cos(f_ang) * 1.25
         f.vel[:n_f, 2] = 0.0
-        f.max_life[:n_f] = self._rng.uniform(2.50, 3.45, size=n_f).astype(np.float32)
+        f.max_life[:n_f] = self._rng.uniform(1.65, 2.35, size=n_f).astype(np.float32)
         f.life[:n_f] = f.max_life[:n_f]
-        f.base_scale[:n_f] = self._rng.uniform(0.15, 0.26, size=n_f).astype(np.float32)
+        f.base_scale[:n_f] = self._rng.uniform(0.14, 0.25, size=n_f).astype(np.float32)
         f.scale[:n_f] = f.base_scale[:n_f]
         f.phase[:n_f] = self._rng.uniform(0.0, 2.0 * math.pi, size=n_f).astype(np.float32)
         f.alpha[:n_f] = 0.0
@@ -430,18 +436,26 @@ class CrowSwarmSimulation:
         f.alive[:n_f] = True
         f.pack()
 
-        # Act 2 (t=0.75s..1.80s): Assign target body patches (head/center first -> torso/shoulders).
+        # Act 2 (t=0.22s..1.15s): Target head cluster tightly first, then shoulders/torso, then hands.
         n_crows = self._crows.capacity
         tu, tv, _ = self._sample_mask_uvs(person_mask, n_crows)
-        head_priority = tv + np.abs(tu - 0.5) * 0.8 + self._rng.uniform(-0.08, 0.08, size=n_crows)
+        head_priority = (
+            tv * 1.2 + np.abs(tu - 0.5) * 0.9 + self._rng.uniform(-0.06, 0.06, size=n_crows)
+        )
         order = np.argsort(head_priority)
         release_times = np.empty(n_crows, dtype=np.float32)
-        release_times[order] = np.linspace(0.75, 1.80, n_crows, dtype=np.float32)
+        release_times[order] = np.linspace(0.22, 1.15, n_crows, dtype=np.float32)
 
         tx, ty, tz = mask_uv_to_world(tu, tv, _DEFAULT_Z, self._fov_y_deg, self._aspect)
         angles = self._rng.uniform(0.0, 2.0 * math.pi, size=n_crows).astype(np.float32)
-        radii = self._rng.uniform(2.1, 3.5, size=n_crows).astype(np.float32)
-        z_off = self._rng.uniform(-0.6, 0.7, size=n_crows).astype(np.float32)
+        radii = self._rng.uniform(1.8, 3.1, size=n_crows).astype(np.float32)
+        z_off = self._rng.uniform(-0.5, 0.6, size=n_crows).astype(np.float32)
+
+        # First 14 head-priority crows spawn deep in the room behind the silhouette and swoop forward.
+        deep_count = min(14, n_crows)
+        deep_idx = order[:deep_count]
+        radii[deep_idx] = self._rng.uniform(0.35, 1.05, size=deep_count).astype(np.float32)
+        z_off[deep_idx] = self._rng.uniform(-1.8, -0.8, size=deep_count).astype(np.float32)
 
         c = self._crows
         c.pos[:, 0] = cx + radii * np.cos(angles)
@@ -449,14 +463,14 @@ class CrowSwarmSimulation:
         c.pos[:, 2] = cz + z_off
         c.vel[:, 0] = -np.sin(angles) * 1.4 - np.cos(angles) * 0.7
         c.vel[:, 1] = np.cos(angles) * 1.4 - np.sin(angles) * 0.7
-        c.vel[:, 2] = -z_off * 0.45
+        c.vel[:, 2] = -z_off * 0.65
         c.anchor_uv[:, 0] = tu
         c.anchor_uv[:, 1] = tv
         c.target_world[:, 0] = tx
         c.target_world[:, 1] = ty
         c.target_world[:, 2] = tz
         c.release_t[:] = release_times
-        c.max_life[:] = self._rng.uniform(1.35, 1.75, size=n_crows).astype(np.float32)
+        c.max_life[:] = self._rng.uniform(0.95, 1.30, size=n_crows).astype(np.float32)
         c.life[:] = c.max_life
         c.base_scale[:] = self._rng.uniform(0.40, 0.74, size=n_crows).astype(np.float32)
         c.scale[:] = c.base_scale
@@ -549,12 +563,6 @@ class CrowSwarmSimulation:
             c.dormant[ci] = False
             c.alive[ci] = True
             if not is_reappear:
-                u = float(c.anchor_uv[ci, 0])
-                v = float(c.anchor_uv[ci, 1])
-                c.stamped[ci] = True
-                bite_r = float(self._rng.uniform(0.095, 0.135))
-                self._stamp_erosion(u, v, bite_r, reveal=False)
-
                 px, py, pz = float(c.pos[ci, 0]), float(c.pos[ci, 1]), float(c.pos[ci, 2])
                 vx, vy, vz = float(c.vel[ci, 0]), float(c.vel[ci, 1]), float(c.vel[ci, 2])
                 if self._rng.random() < 0.65:
@@ -574,14 +582,15 @@ class CrowSwarmSimulation:
         c.life[c.alive] -= dt
         expired = c.alive & (c.life <= 0.0)
         if np.any(expired):
-            if snapshot.phase == EffectPhase.REAPPEARING:
+            if snapshot.phase in (EffectPhase.VANISHING, EffectPhase.REAPPEARING):
+                reveal = snapshot.phase == EffectPhase.REAPPEARING
                 for ci in np.flatnonzero(expired & (~c.stamped)):
                     c.stamped[ci] = True
                     self._stamp_erosion(
                         float(c.anchor_uv[ci, 0]),
                         float(c.anchor_uv[ci, 1]),
                         float(self._rng.uniform(0.11, 0.16)),
-                        reveal=True,
+                        reveal=reveal,
                     )
             c.alive[expired] = False
             c.alpha[expired] = 0.0
@@ -596,7 +605,7 @@ class CrowSwarmSimulation:
                 c,
                 dt,
                 self._config.vortex_angular_strength * max(0.15, snapshot.vortex_strength),
-                self._config.vortex_pull_strength * 1.15,
+                self._config.vortex_pull_strength * 1.45,
                 retire_radius=0.28,
                 use_per_particle_target=True,
             )
@@ -626,6 +635,18 @@ class CrowSwarmSimulation:
                     )
         else:
             self._apply_curl_field(c, dt, self._config.curl_noise_strength)
+            # Delay body hole stamping by ~0.11s so emerging crow wings cover the bite as it opens.
+            if snapshot.phase == EffectPhase.VANISHING:
+                to_stamp = alive & (~c.stamped) & ((c.max_life - c.life) >= 0.11)
+                if np.any(to_stamp):
+                    for ci in np.flatnonzero(to_stamp):
+                        c.stamped[ci] = True
+                        self._stamp_erosion(
+                            float(c.anchor_uv[ci, 0]),
+                            float(c.anchor_uv[ci, 1]),
+                            float(self._rng.uniform(0.095, 0.135)),
+                            reveal=False,
+                        )
 
         speeds = np.linalg.norm(c.vel[alive], axis=1)
         s_min = self._config.crow_speed_min
@@ -644,7 +665,7 @@ class CrowSwarmSimulation:
         fade_in = np.clip(age / 0.10, 0.0, 1.0)
         fade_out = np.clip((1.0 - age) / 0.25, 0.0, 1.0)
         c.alpha[alive] = fade_in * fade_out
-        c.scale[alive] = c.base_scale[alive] * (0.45 + 0.55 * fade_in)
+        c.scale[alive] = c.base_scale[alive] * (0.58 + 0.42 * fade_in)
 
         if snapshot.phase == EffectPhase.VANISHING:
             c.sub_timer[alive] -= dt

@@ -29,6 +29,104 @@ class MeshData:
         return int(self.indices.size // 3)
 
 
+@dataclass(frozen=True, slots=True)
+class CrowAnimData:
+    """Pre-baked Vertex Animation Texture (VAT) clip for instanced 3D crows."""
+
+    positions: np.ndarray
+    normals: np.ndarray
+    indices: np.ndarray
+    loop_frames: int
+    tuck_frame: int
+    anim_fps: float
+    attribution: str = ""
+
+    @property
+    def frame_count(self) -> int:
+        return int(self.positions.shape[0])
+
+    @property
+    def vertex_count(self) -> int:
+        return int(self.positions.shape[1])
+
+    @property
+    def triangle_count(self) -> int:
+        return int(self.indices.size // 3)
+
+
+def load_crow_anim_npz(path: Path) -> CrowAnimData:
+    """Load and validate a compressed VAT .npz clip exported from Blender."""
+    if not path.is_file():
+        raise FileNotFoundError(f"Crow VAT archive not found: {path}")
+
+    with np.load(path, allow_pickle=False) as data:
+        for key in ("positions", "normals", "indices", "loop_frames", "tuck_frame", "anim_fps"):
+            if key not in data:
+                raise ValueError(f"Missing required VAT key '{key}' in {path}")
+
+        positions = np.ascontiguousarray(data["positions"], dtype=np.float32)
+        normals = np.ascontiguousarray(data["normals"], dtype=np.float32)
+        indices = np.ascontiguousarray(data["indices"], dtype=np.uint32).ravel()
+        loop_frames = int(np.asarray(data["loop_frames"]).item())
+        tuck_frame = int(np.asarray(data["tuck_frame"]).item())
+        anim_fps = float(np.asarray(data["anim_fps"]).item())
+        attribution = str(np.asarray(data["attribution"]).item()) if "attribution" in data else ""
+
+    if (
+        positions.ndim != 3
+        or positions.shape[2] != 3
+        or positions.shape[0] < 1
+        or positions.shape[1] < 3
+    ):
+        raise ValueError(f"Invalid VAT positions shape {positions.shape} in {path}")
+    if normals.shape != positions.shape:
+        raise ValueError(f"VAT normals shape {normals.shape} != positions {positions.shape}")
+    if indices.size == 0 or indices.size % 3 != 0:
+        raise ValueError(f"VAT indices length {indices.size} must be a positive multiple of 3")
+    if int(np.max(indices)) >= positions.shape[1]:
+        raise ValueError(f"VAT index out of range for {positions.shape[1]} vertices")
+    if not (1 <= loop_frames <= positions.shape[0]):
+        raise ValueError(f"Invalid loop_frames={loop_frames} for {positions.shape[0]} VAT frames")
+    if not (0 <= tuck_frame < positions.shape[0]):
+        raise ValueError(f"Invalid tuck_frame={tuck_frame} for {positions.shape[0]} VAT frames")
+    if anim_fps <= 0.0:
+        raise ValueError(f"VAT anim_fps must be > 0, got {anim_fps}")
+
+    norm_lens = np.linalg.norm(normals, axis=2, keepdims=True)
+    safe = norm_lens[:, :, 0] > 1e-6
+    normals = normals.copy()
+    normals[safe] /= norm_lens[safe]
+    normals[~safe] = np.array([0.0, 1.0, 0.0], dtype=np.float32)
+
+    return CrowAnimData(
+        positions=positions,
+        normals=normals,
+        indices=indices,
+        loop_frames=loop_frames,
+        tuck_frame=tuck_frame,
+        anim_fps=anim_fps,
+        attribution=attribution,
+    )
+
+
+def try_load_crow_anim(
+    npz_path: str = "assets/meshes/crow_anim.npz",
+    base_dir: Path | None = None,
+) -> CrowAnimData | None:
+    """Load VAT animation clip if configured and present on disk, else return None."""
+    stripped = npz_path.strip()
+    if not stripped:
+        return None
+    candidate = resolve_path(stripped, base_dir)
+    if not candidate.is_file() and base_dir is None and not Path(stripped).is_absolute():
+        repo_candidate = Path(__file__).resolve().parents[2] / stripped
+        if repo_candidate.is_file():
+            candidate = repo_candidate
+    if not candidate.is_file():
+        return None
+    return load_crow_anim_npz(candidate)
+
+
 def _smoothstep(edge0: float, edge1: float, x: np.ndarray) -> np.ndarray:
     t = np.clip((x - edge0) / max(1e-6, edge1 - edge0), 0.0, 1.0)
     return t * t * (3.0 - 2.0 * t)

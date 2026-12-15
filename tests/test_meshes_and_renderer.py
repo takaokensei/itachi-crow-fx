@@ -13,7 +13,9 @@ from itachi_crow_fx.meshes import (
     build_billboard_quad_mesh,
     build_feather_mesh,
     build_procedural_crow_mesh,
+    load_crow_anim_npz,
     load_crow_mesh,
+    try_load_crow_anim,
 )
 from itachi_crow_fx.renderer import INSTANCE_FLOATS, ModernGLRenderer, RenderParams
 
@@ -77,6 +79,49 @@ def test_feather_and_quad_meshes() -> None:
     quad = build_billboard_quad_mesh()
     assert quad.layout == "2f 2f"
     assert quad.triangle_count == 2
+
+
+def test_load_crow_anim_npz_contract_and_fallback(tmp_path: Path) -> None:
+    # Synthetic VAT roundtrip test (headless)
+    synth_path = tmp_path / "synth_crow_anim.npz"
+    pos = np.array(
+        [
+            [[-0.5, 0.0, 0.0], [0.5, 0.0, 0.0], [0.0, 0.1, 0.4]],
+            [[-0.4, 0.2, 0.0], [0.4, 0.2, 0.0], [0.0, 0.1, 0.4]],
+            [[-0.2, -0.1, -0.2], [0.2, -0.1, -0.2], [0.0, 0.0, 0.4]],
+        ],
+        dtype=np.float32,
+    )
+    norms = np.broadcast_to(np.array([0.0, 1.0, 0.0], dtype=np.float32), pos.shape).copy()
+    idx = np.array([0, 1, 2], dtype=np.uint32)
+    np.savez_compressed(
+        synth_path,
+        positions=pos,
+        normals=norms,
+        indices=idx,
+        loop_frames=np.int32(2),
+        tuck_frame=np.int32(2),
+        anim_fps=np.float32(30.0),
+    )
+
+    anim = load_crow_anim_npz(synth_path)
+    assert anim.frame_count == 3
+    assert anim.vertex_count == 3
+    assert anim.triangle_count == 1
+    assert anim.loop_frames == 2
+    assert anim.tuck_frame == 2
+    assert try_load_crow_anim("", base_dir=tmp_path) is None
+
+    # Validate baked Blender VAT asset when present in repository
+    repo_vat = Path("assets/meshes/crow_anim.npz")
+    if repo_vat.is_file():
+        real_anim = load_crow_anim_npz(repo_vat)
+        assert real_anim.frame_count >= 25
+        assert real_anim.vertex_count > 500
+        assert real_anim.triangle_count > 500
+        assert float(np.max(np.abs(real_anim.positions[:, :, 0]))) == pytest.approx(0.5, abs=1e-4)
+        norm_lens = np.linalg.norm(real_anim.normals, axis=2)
+        assert np.allclose(norm_lens, 1.0, atol=1e-4)
 
 
 def test_moderngl_offscreen_renderer_orientation_and_multipass(
@@ -162,3 +207,15 @@ def test_moderngl_offscreen_renderer_orientation_and_multipass(
         assert out_fx.shape == (h, w, 3)
         assert out_fx.dtype == np.uint8
         assert not np.array_equal(out_fx, out_idle)
+
+    # Also verify procedural fallback path cleanly when crow_anim_npz is disabled
+    with ModernGLRenderer(w, h, RenderingConfig(crow_anim_npz=""), SwarmConfig()) as proc_renderer:
+        out_proc = proc_renderer.render(
+            cam,
+            RenderParams(dissolve=1.0, time_s=0.4),
+            bg_rgb=bg,
+            person_mask=mask,
+            crow_instances=crows,
+        )
+        assert out_proc.shape == (h, w, 3)
+        assert int(out_proc[10, 10, 0]) > 180

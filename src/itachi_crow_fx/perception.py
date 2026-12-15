@@ -20,6 +20,8 @@ from itachi_crow_fx.config import PerceptionConfig, resolve_path
 _LEFT_IRIS_INDEX = 468
 _RIGHT_IRIS_INDEX = 473
 _MIN_IRIS_LANDMARKS = 474
+_FULL_IRIS_LANDMARKS = 478
+_DEFAULT_IRIS_RADIUS = 0.0085
 
 
 class MissingModelsError(FileNotFoundError):
@@ -37,11 +39,15 @@ class ModelPaths:
 
 @dataclass(frozen=True, slots=True)
 class IrisCenters:
-    """Normalized [0, 1] left and right iris coordinates extracted from FaceLandmarker."""
+    """Normalized [0, 1] left/right iris centers, radii, and eyelid boxes."""
 
     left_xy: tuple[float, float] | None = None
     right_xy: tuple[float, float] | None = None
     confidence: float = 0.0
+    left_iris_radius: float = _DEFAULT_IRIS_RADIUS
+    right_iris_radius: float = _DEFAULT_IRIS_RADIUS
+    left_eye_box: tuple[float, float, float, float] | None = None
+    right_eye_box: tuple[float, float, float, float] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,13 +91,67 @@ def _landmark_xy(landmark: Any) -> tuple[float, float]:
     return float(landmark.x), float(landmark.y)
 
 
+def _compute_iris_radius(
+    face_landmarks: Sequence[Any],
+    center_xy: tuple[float, float],
+    ring_indices: tuple[int, ...],
+) -> float:
+    if len(face_landmarks) < _FULL_IRIS_LANDMARKS:
+        return _DEFAULT_IRIS_RADIUS
+    cx, cy = center_xy
+    dists = []
+    for idx in ring_indices:
+        px, py = _landmark_xy(face_landmarks[idx])
+        d = ((px - cx) ** 2 + (py - cy) ** 2) ** 0.5
+        if 1e-4 < d < 0.08:
+            dists.append(d)
+    if not dists:
+        return _DEFAULT_IRIS_RADIUS
+    mean_r = sum(dists) / len(dists)
+    return max(0.003, min(0.035, float(mean_r)))
+
+
+def _compute_eye_box(
+    face_landmarks: Sequence[Any],
+    outer_idx: int,
+    inner_idx: int,
+    top_idx: int,
+    bottom_idx: int,
+) -> tuple[float, float, float, float] | None:
+    if len(face_landmarks) < _FULL_IRIS_LANDMARKS:
+        return None
+    x0, _ = _landmark_xy(face_landmarks[outer_idx])
+    x1, _ = _landmark_xy(face_landmarks[inner_idx])
+    _, y_top = _landmark_xy(face_landmarks[top_idx])
+    _, y_bot = _landmark_xy(face_landmarks[bottom_idx])
+    half_w = 0.5 * abs(x1 - x0)
+    if half_w <= 1e-4:
+        return None
+    cx = 0.5 * (x0 + x1)
+    cy = 0.5 * (y_top + y_bot)
+    half_h = 0.5 * abs(y_bot - y_top)
+    return (cx, cy, half_w, half_h)
+
+
 def extract_iris_centers(face_landmarks: Sequence[Any]) -> IrisCenters | None:
-    """Extract normalized left (468) and right (473) iris centers from 478 face landmarks."""
+    """Extract iris centers, radii, and eyelid bounds from 478 FaceLandmarker points."""
     if len(face_landmarks) < _MIN_IRIS_LANDMARKS:
         return None
     left_xy = _landmark_xy(face_landmarks[_LEFT_IRIS_INDEX])
     right_xy = _landmark_xy(face_landmarks[_RIGHT_IRIS_INDEX])
-    return IrisCenters(left_xy=left_xy, right_xy=right_xy, confidence=1.0)
+    left_r = _compute_iris_radius(face_landmarks, left_xy, (469, 470, 471, 472))
+    right_r = _compute_iris_radius(face_landmarks, right_xy, (474, 475, 476, 477))
+    left_box = _compute_eye_box(face_landmarks, 33, 133, 159, 145)
+    right_box = _compute_eye_box(face_landmarks, 362, 263, 386, 374)
+    return IrisCenters(
+        left_xy=left_xy,
+        right_xy=right_xy,
+        confidence=1.0,
+        left_iris_radius=left_r,
+        right_iris_radius=right_r,
+        left_eye_box=left_box,
+        right_eye_box=right_box,
+    )
 
 
 def should_run_face_iris(

@@ -39,10 +39,14 @@ def test_load_default_config_toml_matches_expected_sections_and_values(
     assert cfg.perception.mask_ema_alpha == pytest.approx(0.65)
     assert cfg.perception.mask_feather_px == 7
 
-    assert cfg.timeline.vanish_total_s == pytest.approx(4.80)
+    assert cfg.timeline.vanish_total_s == pytest.approx(4.60)
+    assert cfg.timeline.reappear_total_s == pytest.approx(3.80)
     assert cfg.swarm.crow_pool_size == 75
-    assert cfg.rendering.crow_albedo_hex == "#050508"
-    assert cfg.rendering.motion_blur_samples == 11
+    assert cfg.rendering.use_blender_plates is True
+    assert cfg.rendering.blender_plates_dir == "assets/vfx"
+    assert cfg.rendering.crow_anim_npz == "assets/meshes/crow_anim.npz"
+    assert cfg.rendering.crow_albedo_hex == "#0d0e13"
+    assert cfg.rendering.motion_blur_samples == 9
     assert cfg.preview.window_title == "itachi-crow-fx"
 
 

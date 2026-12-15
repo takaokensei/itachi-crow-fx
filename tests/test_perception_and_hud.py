@@ -77,6 +77,22 @@ def test_extract_iris_centers_and_face_budget_gate(hand_landmark_factory: object
     assert iris is not None
     assert iris.left_xy == pytest.approx((0.44, 0.31))
     assert iris.right_xy == pytest.approx((0.56, 0.31))
+    assert iris.left_eye_box is None
+
+    # Populate iris ring and eyelid landmarks -> extracts iris radius & almond box
+    face_lms[469] = {"x": 0.45, "y": 0.31, "z": 0.0}
+    face_lms[470] = {"x": 0.44, "y": 0.30, "z": 0.0}
+    face_lms[471] = {"x": 0.43, "y": 0.31, "z": 0.0}
+    face_lms[472] = {"x": 0.44, "y": 0.32, "z": 0.0}
+    face_lms[33] = {"x": 0.42, "y": 0.31, "z": 0.0}
+    face_lms[133] = {"x": 0.46, "y": 0.31, "z": 0.0}
+    face_lms[159] = {"x": 0.44, "y": 0.30, "z": 0.0}
+    face_lms[145] = {"x": 0.44, "y": 0.32, "z": 0.0}
+    iris_full = extract_iris_centers(face_lms)
+    assert iris_full is not None
+    assert iris_full.left_iris_radius == pytest.approx(0.01, abs=1e-4)
+    assert iris_full.left_eye_box is not None
+    assert iris_full.left_eye_box == pytest.approx((0.44, 0.31, 0.02, 0.01), abs=1e-4)
 
     assert should_run_face_iris([], 0.35, 0.88) is False
     assert should_run_face_iris([], 0.35, 0.88, force=True) is True

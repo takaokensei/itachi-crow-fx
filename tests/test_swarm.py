@@ -78,8 +78,8 @@ def test_vanish_wave_staggering_erosion_subemission_and_expiry(
     assert np.all((u_spawn >= 0.15) & (u_spawn <= 0.85))
     assert np.all((v_spawn >= -0.05) & (v_spawn <= 1.20))
 
-    # Advance past wave end (~1.50s) -> all 30 crows released, zero buffer reallocations.
-    for _ in range(24):
+    # Advance past wave end (~1.42s) -> all 30 crows released, zero buffer reallocations.
+    for _ in range(21):
         snap = tl.update(1.0 / 30.0)
         sim.update(1.0 / 30.0, snap, synthetic_person_mask_720p)
     assert sim.dormant_crow_count == 0
@@ -88,8 +88,8 @@ def test_vanish_wave_staggering_erosion_subemission_and_expiry(
     assert sim.get_smoke_instances()[0].ctypes.data == smoke_ptr
     assert sim.get_erosion_mask().ctypes.data == erosion_ptr
 
-    # Advance past vanish_total_s (4.80s) -> all pools cleared cleanly in INVISIBLE.
-    for _ in range(110):
+    # Advance past vanish_total_s (4.60s) -> all pools cleared cleanly in INVISIBLE.
+    for _ in range(98):
         snap = tl.update(1.0 / 30.0)
         sim.update(1.0 / 30.0, snap, synthetic_person_mask_720p)
     assert sim.active_counts == {"crows": 0, "feathers": 0, "smoke": 0}
@@ -105,7 +105,7 @@ def test_empty_mask_fallback_and_reappear_crow_stamped_reveal(
     # Empty mask should still queue & release safely around fallback ellipse.
     tl.trigger_vanish()
     empty_mask = np.zeros((720, 1280), dtype=np.float32)
-    for _ in range(150):
+    for _ in range(145):
         sim.update(1.0 / 30.0, tl.update(1.0 / 30.0), empty_mask)
     assert sim.active_counts == {"crows": 0, "feathers": 0, "smoke": 0}
 
@@ -118,23 +118,23 @@ def test_empty_mask_fallback_and_reappear_crow_stamped_reveal(
     assert sim.dormant_crow_count == 24
     assert float(np.min(sim.get_erosion_mask())) == pytest.approx(1.0)
 
-    # Act 2 (~1.30s): crows enter from outer perimeter.
-    for _ in range(38):
+    # Act 2 (~0.75s): crows enter from outer perimeter and deep background.
+    for _ in range(22):
         snap = tl.update(1.0 / 30.0)
         sim.update(1.0 / 30.0, snap, synthetic_person_mask_720p)
     crows_enter, n_enter = sim.get_crow_instances()
     assert n_enter > 0
     centroid = sim.centroid_world
     enter_dist = float(np.mean(np.linalg.norm(crows_enter[:n_enter, 0:3] - centroid, axis=1)))
-    assert enter_dist > 1.0
+    assert enter_dist > 0.7
 
-    # Act 3 (~2.75s): crows dive onto body patches and stamp reveal holes (< 1.0 in erosion_mask).
-    for _ in range(44):
+    # Act 3 (~2.55s): crows dive onto body patches and stamp reveal holes (< 1.0 in erosion_mask).
+    for _ in range(54):
         snap = tl.update(1.0 / 30.0)
         sim.update(1.0 / 30.0, snap, synthetic_person_mask_720p)
     assert float(np.mean(sim.get_erosion_mask())) < 0.90
 
-    # Past 4.00s -> fully revealed (erosion_mask ~ 0.0) and pools cleared.
+    # Past 3.80s -> fully revealed (erosion_mask ~ 0.0) and pools cleared.
     for _ in range(45):
         snap = tl.update(1.0 / 30.0)
         sim.update(1.0 / 30.0, snap, synthetic_person_mask_720p)

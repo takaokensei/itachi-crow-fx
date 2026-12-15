@@ -77,6 +77,9 @@ class TimelineSnapshot:
     vortex_strength: float
     smoke_burst_active: bool
     shadow_strength: float = 0.0
+    camera_shake: float = 0.0
+    aura_intensity: float = 0.0
+    camera_zoom: float = 0.0
 
 
 class EffectTimeline:
@@ -209,6 +212,7 @@ class EffectTimeline:
 
         if self._phase == EffectPhase.HOLDING:
             eased = ease_out_cubic(self._hold_progress)
+            zoom = 0.0 if self._config.reduced_motion else 0.032 * eased
             return TimelineSnapshot(
                 phase=EffectPhase.HOLDING,
                 phase_elapsed_s=self._phase_elapsed_s,
@@ -217,12 +221,14 @@ class EffectTimeline:
                 iris_intensity=0.0 if self._base_invisible else eased,
                 impact_pulse=0.0,
                 chromatic_aberration=0.0,
-                vignette=self._vignette_strength * eased,
+                vignette=self._vignette_strength * 1.15 * eased,
                 spawn_vanish_burst=False,
                 spawn_reappear_vortex=False,
                 vortex_strength=0.0,
                 smoke_burst_active=False,
                 shadow_strength=0.0,
+                aura_intensity=0.85 * eased,
+                camera_zoom=zoom,
             )
 
         if self._phase == EffectPhase.VANISHING:
@@ -251,28 +257,43 @@ class EffectTimeline:
             pulse_dur = self._config.impact_pulse_duration_s
             impact = 0.0
             ca = 0.0
-            if not self._config.reduced_motion and pulse_dur > 0.0 and t < pulse_dur:
-                p = t / pulse_dur
-                if p < 0.18:
-                    env = ease_out_expo(p / 0.18)
-                elif p < 0.70:
-                    env = 1.0 - 0.12 * ((p - 0.18) / 0.52)
-                else:
-                    env = max(0.0, 0.88 * (1.0 - ease_in_cubic((p - 0.70) / 0.30)))
-                impact = env
-                ca = 0.015 * env
+            shake = 0.0
+            zoom = 0.0
+            if not self._config.reduced_motion:
+                if pulse_dur > 0.0 and t < pulse_dur:
+                    p = t / pulse_dur
+                    if p < 0.16:
+                        env = ease_out_expo(p / 0.16)
+                    elif p < 0.72:
+                        env = 1.0 - 0.10 * ((p - 0.16) / 0.56)
+                    else:
+                        env = max(0.0, 0.90 * (1.0 - ease_in_cubic((p - 0.72) / 0.28)))
+                    impact = env
+                    ca = 0.018 * env
+                if t < 0.50:
+                    shake = ease_out_expo(min(1.0, t / 0.06)) * pow(2.718281828, -t * 7.5)
+                if t < 0.50:
+                    zoom = 0.032 + 0.006 * ease_out_cubic(t / 0.50)
+                elif t < 2.20:
+                    zoom = 0.038 * (1.0 - smoothstep(0.50, 2.20, t))
 
-            # Brief dramatic eye-glow beat after the Tsukuyomi flash before crows peel off.
+            # Crisp Tsukuyomi beat + dramatic suspense pause (~0.35s) before pioneer crows peel off.
             dissolve_start = min(
-                pulse_dur + 0.08, max(0.0, total - self._config.dissolve_duration_s)
+                pulse_dur + 0.35, max(0.0, total - self._config.dissolve_duration_s)
             )
             dissolve = ease_out_cubic(
                 (t - dissolve_start) / max(1e-6, self._config.dissolve_duration_s)
             )
-            iris_fade = 1.0 if t < 0.55 else max(0.0, 1.0 - smoothstep(0.55, 0.95, t))
-            vignette = self._vignette_strength * (1.0 - smoothstep(0.45, 2.10, t))
+            iris_fade = 1.0 if t < 0.85 else max(0.0, 1.0 - smoothstep(0.85, 1.45, t))
+            if t < 0.65:
+                aura = 0.95
+            elif t < 3.20:
+                aura = 0.95 - 0.75 * smoothstep(0.65, 3.20, t)
+            else:
+                aura = 0.20 * (1.0 - smoothstep(3.20, total, t))
+            vignette = self._vignette_strength * 1.25 * (1.0 - smoothstep(0.90, total, t))
             smoke_end = min(total, dissolve_start + self._config.dissolve_duration_s + 0.45)
-            smoke_active = (dissolve_start - 0.04) <= t <= smoke_end
+            smoke_active = (dissolve_start - 0.06) <= t <= smoke_end
 
             return TimelineSnapshot(
                 phase=EffectPhase.VANISHING,
@@ -288,6 +309,9 @@ class EffectTimeline:
                 vortex_strength=0.0,
                 smoke_burst_active=smoke_active,
                 shadow_strength=0.0,
+                camera_shake=shake,
+                aura_intensity=aura,
+                camera_zoom=zoom,
             )
 
         # EffectPhase.REAPPEARING
@@ -321,13 +345,13 @@ class EffectTimeline:
         vortex_end = self._config.reappear_vortex_end_s
         vortex_strength = max(0.0, 1.0 - ease_in_cubic(t / vortex_end)) if t < vortex_end else 0.0
 
-        # Subtle gathering silhouette shadow on the wall before crows converge.
-        shadow_rise = smoothstep(0.15, 1.50, t)
+        # Very faint atmospheric shadow on the wall only right as crows converge.
+        shadow_rise = smoothstep(0.60, 1.75, t)
         shadow_fall = 1.0 - smoothstep(remat_start, remat_end, t)
-        shadow_strength = 0.30 * shadow_rise * shadow_fall
+        shadow_strength = 0.07 * shadow_rise * shadow_fall
 
-        # Red iris afterglow rises as final crows clear, then fades smoothly to 0.
-        afterglow_start = max(remat_end - 0.20, total * 0.74)
+        # Red Sharingan glow rises as face emerges from head crows, then fades smoothly to 0.
+        afterglow_start = max(remat_end - 0.55, total * 0.62)
         afterglow_peak = afterglow_start + 0.35 * max(0.05, total - afterglow_start)
         if t < afterglow_start:
             iris_afterglow = 0.0
@@ -341,10 +365,16 @@ class EffectTimeline:
                 1.0 - ease_in_cubic((t - afterglow_peak) / max(1e-6, total - afterglow_peak)),
             )
 
-        vig_rise = smoothstep(0.45, 1.40, t)
+        aura = 0.72 * smoothstep(0.20, 1.65, t) * (1.0 - smoothstep(remat_end, total, t))
+        zoom = (
+            0.0
+            if self._config.reduced_motion
+            else 0.024 * smoothstep(0.50, 2.20, t) * (1.0 - smoothstep(remat_end, total, t))
+        )
+        vig_rise = smoothstep(0.55, 1.75, t)
         vig_fall = 1.0 - smoothstep(remat_end, total, t)
-        vignette = self._vignette_strength * 0.85 * vig_rise * vig_fall
-        smoke_active = (remat_start - 0.35) <= t <= (remat_end + 0.20)
+        vignette = self._vignette_strength * 0.95 * vig_rise * vig_fall
+        smoke_active = (remat_start - 0.45) <= t <= (remat_end + 0.25)
 
         return TimelineSnapshot(
             phase=EffectPhase.REAPPEARING,
@@ -360,4 +390,6 @@ class EffectTimeline:
             vortex_strength=vortex_strength,
             smoke_burst_active=smoke_active,
             shadow_strength=shadow_strength,
+            aura_intensity=aura,
+            camera_zoom=zoom,
         )

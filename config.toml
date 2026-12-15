@@ -38,13 +38,13 @@ chest_y_max = 0.88
 dropout_grace_frames = 3
 
 [timeline]
-vanish_total_s = 4.80
-dissolve_duration_s = 1.25
-impact_pulse_duration_s = 0.28
-reappear_total_s = 4.00
-reappear_vortex_end_s = 2.85
-reappear_remat_start_s = 1.95
-reappear_remat_end_s = 3.25
+vanish_total_s = 4.60
+dissolve_duration_s = 1.85
+impact_pulse_duration_s = 0.20
+reappear_total_s = 3.80
+reappear_vortex_end_s = 2.90
+reappear_remat_start_s = 1.85
+reappear_remat_end_s = 3.05
 reduced_motion = false
 
 [swarm]
@@ -61,13 +61,18 @@ vortex_angular_strength = 3.10
 vortex_pull_strength = 2.60
 
 [rendering]
+# Pre-rendered Blender Cycles OptiX VFX plates (real optical motion blur, DoF & PBR feathers).
+use_blender_plates = true
+blender_plates_dir = "assets/vfx"
+# Pre-baked Blender Vertex Animation Texture (.npz) fallback when plates are disabled/absent.
+crow_anim_npz = "assets/meshes/crow_anim.npz"
 # Optional path to a CC0 triangulated .obj crow mesh (see assets/meshes/README.md).
-# Leave empty to use the built-in procedural articulated 3D crow mesh.
+# Leave empty to use crow_anim_npz or the built-in procedural articulated 3D crow mesh.
 custom_crow_obj = ""
-crow_albedo_hex = "#050508"
-rim_light_intensity = 0.09
+crow_albedo_hex = "#0d0e13"
+rim_light_intensity = 0.16
 motion_blur_strength = 1.00
-motion_blur_samples = 11
+motion_blur_samples = 9
 iris_glow_intensity = 1.35
 vignette_strength = 0.35
 monochrome_mode = false

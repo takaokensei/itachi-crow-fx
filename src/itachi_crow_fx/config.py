@@ -132,13 +132,13 @@ class GestureConfig:
 class TimelineConfig:
     """VFX choreography timings and reduced-motion accessibility flag."""
 
-    vanish_total_s: float = 4.80
-    dissolve_duration_s: float = 1.25
-    impact_pulse_duration_s: float = 0.28
-    reappear_total_s: float = 4.00
-    reappear_vortex_end_s: float = 2.85
-    reappear_remat_start_s: float = 1.95
-    reappear_remat_end_s: float = 3.25
+    vanish_total_s: float = 4.60
+    dissolve_duration_s: float = 1.85
+    impact_pulse_duration_s: float = 0.20
+    reappear_total_s: float = 3.80
+    reappear_vortex_end_s: float = 2.90
+    reappear_remat_start_s: float = 1.85
+    reappear_remat_end_s: float = 3.05
     reduced_motion: bool = False
 
     def __post_init__(self) -> None:
@@ -192,11 +192,14 @@ class SwarmConfig:
 class RenderingConfig:
     """GPU shader, mesh override, and visual look settings."""
 
+    use_blender_plates: bool = True
+    blender_plates_dir: str = "assets/vfx"
+    crow_anim_npz: str = "assets/meshes/crow_anim.npz"
     custom_crow_obj: str = ""
-    crow_albedo_hex: str = "#050508"
-    rim_light_intensity: float = 0.09
+    crow_albedo_hex: str = "#0d0e13"
+    rim_light_intensity: float = 0.16
     motion_blur_strength: float = 1.00
-    motion_blur_samples: int = 11
+    motion_blur_samples: int = 9
     iris_glow_intensity: float = 1.35
     vignette_strength: float = 0.35
     monochrome_mode: bool = False
