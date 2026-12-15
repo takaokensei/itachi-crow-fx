@@ -16,7 +16,14 @@ import numpy as np
 from itachi_crow_fx.config import AudioConfig, resolve_path
 
 SAMPLE_RATE = 44100
-SFX_NAMES = ("hold_pulse", "vanish_whoosh", "wing_flaps", "reappear_chime")
+SFX_NAMES = (
+    "hold_pulse",
+    "vanish_whoosh",
+    "wing_flaps",
+    "reappear_chime",
+    "tsukuyomi_slam",
+    "crow_burst_stereo",
+)
 
 
 def _to_stereo(mono: np.ndarray, pan: np.ndarray | float = 0.0) -> np.ndarray:
@@ -131,6 +138,66 @@ def synthesize_reappear_chime(sample_rate: int = SAMPLE_RATE) -> np.ndarray:
 
     pan = 0.45 * np.cos(2.0 * math.pi * 2.2 * t) * np.exp(-t * 1.5)
     return np.clip(_to_stereo(wind_sig + tone, pan=pan), -1.0, 1.0)
+
+
+def synthesize_tsukuyomi_slam(sample_rate: int = SAMPLE_RATE) -> np.ndarray:
+    """Synthesize a ~0.70s heavy sub-bass Genjutsu slam with crisp metallic transient."""
+    duration = 0.70
+    n = int(sample_rate * duration)
+    t = np.linspace(0.0, duration, n, endpoint=False, dtype=np.float32)
+    rng = np.random.default_rng(404)
+
+    # Heavy pitch drop 95 Hz -> 28 Hz
+    freq = 28.0 + 67.0 * np.exp(-t * 16.0)
+    phase = 2.0 * math.pi * np.cumsum(freq) / sample_rate
+    sub = np.sin(phase) * np.exp(-t * 4.2) * 0.92
+
+    # Crisp Genjutsu metallic snap + punchy mid thump
+    metal = (
+        np.sin(2.0 * math.pi * 1180.0 * t) * 0.25 + np.sin(2.0 * math.pi * 1860.0 * t) * 0.18
+    ) * np.exp(-t * 28.0)
+    noise = rng.normal(0.0, 1.0, size=n).astype(np.float32) * np.exp(-t * 36.0) * 0.40
+    mono = np.tanh((sub + metal + noise) * 1.35).astype(np.float32)
+    return np.clip(_to_stereo(mono, pan=0.0), -1.0, 1.0)
+
+
+def synthesize_crow_burst_stereo(sample_rate: int = SAMPLE_RATE) -> np.ndarray:
+    """Synthesize ~2.60s lush stereo-panned heavy raven wingbeats sweeping L<->R."""
+    duration = 2.60
+    n = int(sample_rate * duration)
+    stereo = np.zeros((n, 2), dtype=np.float32)
+    rng = np.random.default_rng(505)
+
+    white = rng.normal(0.0, 1.0, size=n).astype(np.float32)
+    k_body = np.hanning(31).astype(np.float32)
+    k_body /= np.sum(k_body)
+    low_air = np.convolve(white, k_body, mode="same")
+
+    k_crisp = np.hanning(9).astype(np.float32)
+    k_crisp /= np.sum(k_crisp)
+    feather_rustle = np.convolve(white, k_crisp, mode="same") - low_air * 0.55
+
+    # 14 staggered heavy raven wingbeats panning across the stereo field
+    flap_times = np.linspace(0.02, 2.18, 14)
+    pans = np.array(
+        [-0.75, 0.60, -0.30, 0.82, -0.65, 0.25, 0.72, -0.85, 0.45, -0.40, 0.68, -0.55, 0.35, -0.20],
+        dtype=np.float32,
+    )
+    for idx, t0 in enumerate(flap_times):
+        start = int(t0 * sample_rate)
+        flap_len = int(0.26 * sample_rate)
+        end = min(n, start + flap_len)
+        seg_n = end - start
+        if seg_n <= 0:
+            continue
+        u = np.linspace(0.0, 1.0, seg_n, endpoint=False, dtype=np.float32)
+        env = (np.maximum(0.0, np.sin(math.pi * u)) ** 1.35) * math.exp(-float(t0) * 0.32)
+        air_thump = np.sin(2.0 * math.pi * (105.0 - 45.0 * u) * (u * 0.26)) * 0.38
+        rustle = feather_rustle[start:end] * 0.65 + low_air[start:end] * 0.90
+        burst = (rustle + air_thump) * env * 0.72
+        stereo[start:end] += _to_stereo(burst, pan=float(pans[idx]))
+
+    return np.clip(np.tanh(stereo * 1.15), -1.0, 1.0).astype(np.float32)
 
 
 def load_wav_override(path: Path, target_rate: int = SAMPLE_RATE) -> np.ndarray | None:
@@ -285,11 +352,19 @@ class AudioEngine:
             "vanish_whoosh": synthesize_vanish_whoosh,
             "wing_flaps": synthesize_wing_flaps,
             "reappear_chime": synthesize_reappear_chime,
+            "tsukuyomi_slam": synthesize_tsukuyomi_slam,
+            "crow_burst_stereo": synthesize_crow_burst_stereo,
         }
         bank: dict[str, np.ndarray] = {}
         for name, synth_fn in synthesizers.items():
             override = load_wav_override(sfx_dir / f"{name}.wav", target_rate=SAMPLE_RATE)
-            bank[name] = override if override is not None else synth_fn(SAMPLE_RATE)
+            if override is not None:
+                peak = float(np.max(np.abs(override)))
+                if 1e-3 < peak < 0.72:
+                    override = np.clip(override * (0.88 / peak), -1.0, 1.0).astype(np.float32)
+                bank[name] = override
+            else:
+                bank[name] = synth_fn(SAMPLE_RATE)
 
         self._mixer = _AudioMixer(
             bank,

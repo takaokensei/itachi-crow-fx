@@ -14,8 +14,10 @@ from itachi_crow_fx.audio import (
     SAMPLE_RATE,
     AudioEngine,
     load_wav_override,
+    synthesize_crow_burst_stereo,
     synthesize_hold_pulse,
     synthesize_reappear_chime,
+    synthesize_tsukuyomi_slam,
     synthesize_vanish_whoosh,
     synthesize_wing_flaps,
 )
@@ -115,6 +117,8 @@ def test_procedural_audio_cues_mixer_and_wav_override(tmp_path: Path) -> None:
         synthesize_vanish_whoosh,
         synthesize_wing_flaps,
         synthesize_reappear_chime,
+        synthesize_tsukuyomi_slam,
+        synthesize_crow_burst_stereo,
     ):
         buf = fn(SAMPLE_RATE)
         assert buf.ndim == 2 and buf.shape[1] == 2
@@ -148,8 +152,10 @@ def test_procedural_audio_cues_mixer_and_wav_override(tmp_path: Path) -> None:
     with AudioEngine(cfg, stream_factory=_stream_factory) as audio:
         assert audio.is_active is True
         assert audio.is_muted is False
+        assert audio.play("tsukuyomi_slam") is True
         assert audio.play("vanish_whoosh") is True
         assert audio.play("wing_flaps") is True
+        assert audio.play("crow_burst_stereo") is True
 
         out = np.zeros((512, 2), dtype=np.float32)
         stream_holder[0].callback(out, 512, None, None)

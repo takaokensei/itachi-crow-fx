@@ -22,6 +22,7 @@ from itachi_crow_fx.perception import (
     should_run_face_iris,
     verify_model_files,
 )
+from itachi_crow_fx.plates import BlenderPlateLibrary, PlateFrame, estimate_room_grade
 from itachi_crow_fx.renderer import ModernGLRenderer, RenderParams
 from itachi_crow_fx.swarm import CrowSwarmSimulation
 from itachi_crow_fx.timeline import EffectPhase, EffectTimeline
@@ -134,6 +135,12 @@ class ItachiCrowApp:
         prev_hands: list[list[dict[str, float]]] = []
         prev_phase = EffectPhase.VISIBLE
         fallback_plate: np.ndarray | None = None
+        room_black_floor = (0.02, 0.02, 0.025)
+        room_color_tint = (1.0, 1.0, 1.0)
+        vanish_pioneer_sfx_played = False
+        vanish_flock_sfx_played = False
+        reappear_swoop1_sfx_played = False
+        reappear_swoop2_sfx_played = False
         start_s = time.monotonic()
         prev_tick_s = start_s
 
@@ -148,6 +155,14 @@ class ItachiCrowApp:
         )
         vcam = VirtualCameraOutput(self._config.vcam, width, height)
         audio = AudioEngine(self._config.audio, base_dir=self._config_dir)
+        plates = (
+            BlenderPlateLibrary(
+                self._config.rendering.blender_plates_dir,
+                base_dir=self._config_dir,
+            )
+            if self._config.rendering.use_blender_plates
+            else None
+        )
         window: PreviewWindow | None = None
 
         try:
@@ -185,6 +200,7 @@ class ItachiCrowApp:
                 t_perc0 = time.perf_counter()
                 detect_face = timeline.phase in (
                     EffectPhase.HOLDING,
+                    EffectPhase.VANISHING,
                     EffectPhase.REAPPEARING,
                 ) or should_run_face_iris(
                     prev_hands,
@@ -240,13 +256,45 @@ class ItachiCrowApp:
                 ):
                     audio.play("hold_pulse", gain=0.75)
                 if tl_snap.spawn_vanish_burst:
+                    audio.play("tsukuyomi_slam", gain=1.0)
                     audio.play("vanish_whoosh", gain=1.0)
-                    audio.play("wing_flaps", gain=0.90)
+                    vanish_pioneer_sfx_played = False
+                    vanish_flock_sfx_played = False
+                    if plates is not None and plates.available:
+                        plates.begin_vanish(perception_result.person_mask)
                 elif tl_snap.spawn_reappear_vortex:
                     audio.play("reappear_chime", gain=0.95)
+                    reappear_swoop1_sfx_played = False
+                    reappear_swoop2_sfx_played = False
+                    if plates is not None and plates.available:
+                        plates.begin_reappear(perception_result.person_mask)
+                if tl_snap.phase == EffectPhase.VANISHING:
+                    if not vanish_pioneer_sfx_played and tl_snap.phase_elapsed_s >= 0.50:
+                        audio.play("wing_flaps", gain=1.0)
+                        audio.play("crow_burst_stereo", gain=0.90)
+                        vanish_pioneer_sfx_played = True
+                    if not vanish_flock_sfx_played and tl_snap.phase_elapsed_s >= 1.25:
+                        audio.play("crow_burst_stereo", gain=0.95)
+                        vanish_flock_sfx_played = True
+                elif tl_snap.phase == EffectPhase.REAPPEARING:
+                    if not reappear_swoop1_sfx_played and tl_snap.phase_elapsed_s >= 0.85:
+                        audio.play("wing_flaps", gain=0.88)
+                        audio.play("crow_burst_stereo", gain=0.85)
+                        reappear_swoop1_sfx_played = True
+                    if not reappear_swoop2_sfx_played and tl_snap.phase_elapsed_s >= 1.75:
+                        audio.play("crow_burst_stereo", gain=0.85)
+                        reappear_swoop2_sfx_played = True
                 prev_phase = tl_snap.phase
 
-                swarm.update(dt, tl_snap, perception_result.person_mask)
+                plate_frame: PlateFrame | None = None
+                if plates is not None and plates.available:
+                    if tl_snap.phase == EffectPhase.VANISHING:
+                        plate_frame = plates.sample_vanish(tl_snap.phase_elapsed_s)
+                    elif tl_snap.phase == EffectPhase.REAPPEARING:
+                        plate_frame = plates.sample_reappear(tl_snap.phase_elapsed_s)
+
+                if plate_frame is None:
+                    swarm.update(dt, tl_snap, perception_result.person_mask)
                 t_sim_ms = (time.perf_counter() - t_sim0) * 1000.0
 
                 if bg_manager.has_plate:
@@ -275,27 +323,45 @@ class ItachiCrowApp:
                     else:
                         active_bg = fallback_plate
 
-                smoke_buf, smoke_n = swarm.get_smoke_instances()
-                crow_buf, crow_n = swarm.get_crow_instances()
-                feather_buf, feather_n = swarm.get_feather_instances()
+                if plate_frame is not None:
+                    smoke_buf, smoke_n = None, 0
+                    crow_buf, crow_n = None, 0
+                    feather_buf, feather_n = None, 0
+                    active_erosion = plate_frame.erosion_f32
+                    use_erosion = True
+                else:
+                    smoke_buf, smoke_n = swarm.get_smoke_instances()
+                    crow_buf, crow_n = swarm.get_crow_instances()
+                    feather_buf, feather_n = swarm.get_feather_instances()
+                    active_erosion = swarm.get_erosion_mask()
+                    use_erosion = swarm.use_erosion_mask
 
+                if tl_snap.phase == EffectPhase.VISIBLE:
+                    room_black_floor, room_color_tint = estimate_room_grade(frame.rgb)
+
+                iris = perception_result.iris
                 render_params = RenderParams(
                     dissolve=tl_snap.dissolve,
                     bg_gain=bg_gain,
                     time_s=now_s - start_s,
-                    left_iris_xy=(
-                        perception_result.iris.left_xy if perception_result.iris else None
-                    ),
-                    right_iris_xy=(
-                        perception_result.iris.right_xy if perception_result.iris else None
-                    ),
+                    left_iris_xy=iris.left_xy if iris else None,
+                    right_iris_xy=iris.right_xy if iris else None,
                     iris_intensity=tl_snap.iris_intensity,
                     impact_pulse=tl_snap.impact_pulse,
                     chromatic_aberration=tl_snap.chromatic_aberration,
                     vignette=tl_snap.vignette,
                     monochrome=monochrome_mode,
-                    use_erosion_mask=swarm.use_erosion_mask,
+                    use_erosion_mask=use_erosion,
                     shadow_strength=tl_snap.shadow_strength,
+                    left_iris_radius=iris.left_iris_radius if iris else 0.0085,
+                    right_iris_radius=iris.right_iris_radius if iris else 0.0085,
+                    left_eye_box=iris.left_eye_box if iris else None,
+                    right_eye_box=iris.right_eye_box if iris else None,
+                    camera_shake=tl_snap.camera_shake,
+                    plate_black_floor=room_black_floor,
+                    plate_color_tint=room_color_tint,
+                    aura_intensity=tl_snap.aura_intensity,
+                    camera_zoom=tl_snap.camera_zoom,
                 )
 
                 t_ren0 = time.perf_counter()
@@ -304,13 +370,25 @@ class ItachiCrowApp:
                     render_params,
                     bg_rgb=active_bg,
                     person_mask=perception_result.person_mask,
-                    erosion_mask=swarm.get_erosion_mask(),
+                    erosion_mask=active_erosion,
                     smoke_instances=smoke_buf,
                     smoke_count=smoke_n,
                     crow_instances=crow_buf,
                     crow_count=crow_n,
                     feather_instances=feather_buf,
                     feather_count=feather_n,
+                    plate_rgb=plate_frame.rgb_premul if plate_frame is not None else None,
+                    plate_alpha=plate_frame.alpha_u8 if plate_frame is not None else None,
+                    plate_offset_uv=plate_frame.offset_uv
+                    if plate_frame is not None
+                    else (0.0, 0.0),
+                    plate_scale=plate_frame.scale if plate_frame is not None else 1.0,
+                    back_plate_rgb=(
+                        plate_frame.back_rgb_premul if plate_frame is not None else None
+                    ),
+                    back_plate_alpha=(
+                        plate_frame.back_alpha_u8 if plate_frame is not None else None
+                    ),
                 )
                 t_ren_ms = (time.perf_counter() - t_ren0) * 1000.0
 
@@ -373,6 +451,8 @@ class ItachiCrowApp:
         finally:
             if window is not None:
                 window.close()
+            if plates is not None:
+                plates.close()
             vcam.close()
             audio.close()
             renderer.release()
