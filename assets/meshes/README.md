@@ -1,8 +1,18 @@
-# Custom 3D Crow Meshes (Optional Override)
+# 3D Crow Meshes & Blender VAT Animations
 
-By default, `itachi-crow-fx` generates an articulated low-poly 3D crow mesh procedurally in `src/itachi_crow_fx/meshes.py` with zero external assets.
+## Active Animated VAT Asset (`crow_anim.npz`)
 
-If you want higher visual fidelity, you may drop a **CC0 / Public Domain** triangulated `.obj` mesh into this folder and set `custom_crow_obj = "assets/meshes/crow.obj"` in `config.toml`.
+By default (`crow_anim_npz = "assets/meshes/crow_anim.npz"` in `config.toml`), `itachi-crow-fx` renders a **1,606-triangle animated crow** baked as a 25-frame Vertex Animation Texture (`24`-frame seamless wingbeat loop + `1` tucked emergence pose) from `assets/blender/itachi_crow.blend`.
+
+- **Source Attribution:** ["Crow Ascend"](https://sketchfab.com/3d-models/crow-ascend-e2e6d407b18547d2a9ed37a1707042e1) by **Lahcen.el**, licensed under **CC Attribution (CC BY 4.0)**.
+- **Re-baking from Blender 5.3+:** Edit `assets/blender/itachi_crow.blend` and run:
+  ```powershell
+  blender --background assets/blender/itachi_crow.blend --python scripts/export_crow_vat.py
+  ```
+
+## Optional Static Override & Procedural Fallback
+
+If `crow_anim_npz = ""` (or absent), `itachi-crow-fx` falls back to either a static `.obj` set via `custom_crow_obj` or the procedural articulated crow mesh in `src/itachi_crow_fx/meshes.py`.
 
 ## Required Mesh Contract
 
