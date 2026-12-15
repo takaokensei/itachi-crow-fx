@@ -1,0 +1,55 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "itachi-crow-fx"
+version = "0.1.0"
+description = "Real-time GPU-accelerated virtual webcam VFX: dissolve into 3D flapping crows, dark smoke, and feathers."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "mediapipe>=0.10.14",
+    "moderngl>=5.11.0",
+    "numpy>=1.26.0,<3.0.0",
+    "opencv-python>=4.10.0",
+    "sounddevice>=0.5.0",
+]
+
+[project.optional-dependencies]
+# NOTE: pyvirtualcam is licensed under GPLv2 (copyleft) on PyPI.
+# Confirm licensing preference before enabling in Phase 5.
+vcam = [
+    "pyvirtualcam>=0.11.1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "ruff>=0.8.0",
+]
+
+[project.scripts]
+itachi-crow-fx = "itachi_crow_fx.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/itachi_crow_fx"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["src", "tests", "scripts"]
+# Vendored third-party agent skills are not project code; keep upstream files unmodified.
+extend-exclude = [".agents"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
