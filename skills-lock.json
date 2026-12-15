@@ -1,0 +1,33 @@
+{
+  "skills": {
+    "blender-animation": {
+      "commit": "ab56338e2c785a959d99fbaf31424e3dbae301fd",
+      "computedHash": "041770985c03eba0f3795a1858c758962cb1d3e8656f7c0463626acf30adbd00",
+      "skillPath": "skills/blender-animation/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-character-rigging": {
+      "commit": "ab56338e2c785a959d99fbaf31424e3dbae301fd",
+      "computedHash": "969d2d1b6f05ea9335a5a7a1f4805951f467b5b2be99b13fb9c3df207b5c185e",
+      "skillPath": "skills/blender-character-rigging/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-core": {
+      "commit": "ab56338e2c785a959d99fbaf31424e3dbae301fd",
+      "computedHash": "09719f0e2e18bd28b99e6a29a6c1a091fd26c474a1957d62c1468af0bb575ca5",
+      "skillPath": "skills/blender-core/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-motion-state-inspection": {
+      "commit": "6eb7f0ea173146b7f5ac83b2aa72d8e4dc53253b",
+      "computedHash": "1d765ea4375bd3bd0051dcc534a95d11db305c19ebf80e3de17040c15c12d64a",
+      "skillPath": "skills/blender-motion-state-inspection/SKILL.md",
+      "source": "affaan-m/ECC",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

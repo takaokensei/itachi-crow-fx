@@ -24,3 +24,8 @@ models/*.part
 .idea/
 .DS_Store
 Thumbs.db
+
+# Blender backups & temporary render frames
+*.blend1
+assets/vfx/_tmp_cycles/
+assets/vfx/_preview_tmp/
