@@ -1,0 +1,89 @@
+# Runtime configuration for itachi-crow-fx
+# All parameters can be tuned without modifying source code.
+
+[camera]
+device_index = 0
+width = 1280
+height = 720
+target_fps = 30
+mirror_horizontal = true
+
+[background]
+plate_path = "assets/background_plate.png"
+countdown_seconds = 3.0
+median_frame_count = 15
+exposure_compensation = true
+exposure_gain_min = 0.85
+exposure_gain_max = 1.15
+
+[perception]
+models_dir = "models"
+segmentation_model = "selfie_segmenter.tflite"
+hand_model = "hand_landmarker.task"
+face_model = "face_landmarker.task"
+mask_ema_alpha = 0.65
+mask_feather_px = 7
+mask_threshold = 0.50
+min_hand_confidence = 0.60
+min_face_confidence = 0.55
+
+[gesture]
+hold_duration_s = 0.28
+cooldown_duration_s = 0.80
+max_wrist_distance_norm = 0.14
+max_palm_distance_norm = 0.12
+rearm_separation_norm = 0.22
+chest_y_min = 0.35
+chest_y_max = 0.88
+dropout_grace_frames = 3
+
+[timeline]
+vanish_total_s = 4.80
+dissolve_duration_s = 1.25
+impact_pulse_duration_s = 0.28
+reappear_total_s = 4.00
+reappear_vortex_end_s = 2.85
+reappear_remat_start_s = 1.95
+reappear_remat_end_s = 3.25
+reduced_motion = false
+
+[swarm]
+crow_pool_size = 75
+feather_pool_size = 150
+smoke_pool_size = 45
+curl_noise_strength = 0.95
+crow_speed_min = 0.85
+crow_speed_max = 2.05
+feather_gravity = -0.22
+feather_drag = 2.20
+feather_flutter_hz = 1.85
+vortex_angular_strength = 3.10
+vortex_pull_strength = 2.60
+
+[rendering]
+# Optional path to a CC0 triangulated .obj crow mesh (see assets/meshes/README.md).
+# Leave empty to use the built-in procedural articulated 3D crow mesh.
+custom_crow_obj = ""
+crow_albedo_hex = "#050508"
+rim_light_intensity = 0.09
+motion_blur_strength = 1.00
+motion_blur_samples = 11
+iris_glow_intensity = 1.35
+vignette_strength = 0.35
+monochrome_mode = false
+
+[vcam]
+enabled = true
+backend = "obs"
+fps = 30
+
+[audio]
+enabled = true
+master_volume = 0.65
+custom_sfx_dir = "assets/audio"
+
+[preview]
+window_title = "itachi-crow-fx"
+show_hud = true
+show_fps = true
+debug_mask_overlay = false
