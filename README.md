@@ -19,19 +19,39 @@ Repeat the seal (or press `R`) to summon a silent vortex of feathers that pulls 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img width="100%" src="./assets/docs/demo_vanish.jpg" alt="Vanish choreography contact sheet: Tsukuyomi flash, pioneer ravens, dark ink mist, feather snowfall" />
+      <img width="100%" src="./assets/docs/demo_vanish.webp" alt="Vanish live animated preview: Tsukuyomi flash, pioneer ravens, dark ink mist, feather snowfall" />
       <br/><br/>
-      <strong>Vanish</strong> · 4.60 s choreography
+      <strong>Vanish</strong> · 4.60 s live preview
       <p>Tsukuyomi flash, 0.35 s suspense beat, cohesive raven takeoff, dark ink erosion, and slow feather drift.</p>
     </td>
     <td width="50%" valign="top">
-      <img width="100%" src="./assets/docs/demo_reappear.jpg" alt="Reappear choreography contact sheet: silent feather vortex, converging ravens, head-first Sharingan emergence" />
+      <img width="100%" src="./assets/docs/demo_reappear.webp" alt="Reappear live animated preview: silent feather vortex, converging ravens, head-first Sharingan emergence" />
       <br/><br/>
-      <strong>Reappear</strong> · 3.80 s choreography
+      <strong>Reappear</strong> · 3.80 s live preview
       <p>Silent 0.80 s feather vortex, converging dual-depth swarm cocoon, head-first reveal, and fading iris afterglow.</p>
     </td>
   </tr>
 </table>
+
+<details>
+<summary><b>Static keyframe contact sheets</b> · Vanish &amp; Reappear frame-by-frame strips</summary>
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img width="100%" src="./assets/docs/demo_vanish.jpg" alt="Vanish static contact sheet keyframes" />
+      <br/><br/>
+      <sub>Vanish · 6 keyframes across 4.60 s</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img width="100%" src="./assets/docs/demo_reappear.jpg" alt="Reappear static contact sheet keyframes" />
+      <br/><br/>
+      <sub>Reappear · 6 keyframes across 3.80 s</sub>
+    </td>
+  </tr>
+</table>
+
+</details>
 
 ## How it works
 
@@ -181,27 +201,27 @@ Measured with `uv run python scripts/benchmark.py` (120 frames after 15 warmup f
 
 <p align="center">
   <b>Rendering &amp; 3D</b><br/>
-  <img alt="Python" src="https://img.shields.io/badge/Python-286097?style=flat-square&logo=python&logoColor=white" />
-  <img alt="ModernGL" src="https://img.shields.io/badge/ModernGL-164C74?style=flat-square&logo=opengl&logoColor=white" />
-  <img alt="GLSL 330" src="https://img.shields.io/badge/GLSL%20330-2466A6?style=flat-square&logo=opengl&logoColor=white" />
-  <img alt="Blender 5.3" src="https://img.shields.io/badge/Blender%20Cycles-A84B09?style=flat-square&logo=blender&logoColor=white" />
-  <img alt="NumPy" src="https://img.shields.io/badge/NumPy-28548A?style=flat-square&logo=numpy&logoColor=white" />
+  <img alt="Python" src="https://img.shields.io/badge/Python-1F191E?style=flat-square&logo=python&logoColor=F4EFEA" />
+  <img alt="ModernGL" src="https://img.shields.io/badge/ModernGL-7F1D1D?style=flat-square&logo=opengl&logoColor=F4EFEA" />
+  <img alt="GLSL 330" src="https://img.shields.io/badge/GLSL%20330-5C242B?style=flat-square&logo=opengl&logoColor=F4EFEA" />
+  <img alt="Blender Cycles" src="https://img.shields.io/badge/Blender%20Cycles-443633?style=flat-square&logo=blender&logoColor=F4EFEA" />
+  <img alt="NumPy" src="https://img.shields.io/badge/NumPy-2E2428?style=flat-square&logo=numpy&logoColor=F4EFEA" />
 </p>
 
 <p align="center">
   <b>Vision, Audio &amp; Output</b><br/>
-  <img alt="MediaPipe" src="https://img.shields.io/badge/MediaPipe-007166?style=flat-square&logo=google&logoColor=white" />
-  <img alt="OpenCV" src="https://img.shields.io/badge/OpenCV-006D70?style=flat-square&logo=opencv&logoColor=white" />
-  <img alt="OBS Virtual Camera" src="https://img.shields.io/badge/OBS%20Virtual%20Cam-15556F?style=flat-square&logo=obsstudio&logoColor=white" />
-  <img alt="sounddevice" src="https://img.shields.io/badge/Audio%20SFX-20454C?style=flat-square" />
+  <img alt="MediaPipe" src="https://img.shields.io/badge/MediaPipe-5C242B?style=flat-square&logo=google&logoColor=F4EFEA" />
+  <img alt="OpenCV" src="https://img.shields.io/badge/OpenCV-3B2B33?style=flat-square&logo=opencv&logoColor=F4EFEA" />
+  <img alt="OBS Virtual Camera" src="https://img.shields.io/badge/OBS%20Virtual%20Cam-7F1D1D?style=flat-square&logo=obsstudio&logoColor=F4EFEA" />
+  <img alt="sounddevice" src="https://img.shields.io/badge/Audio%20SFX-2E2428?style=flat-square&logoColor=F4EFEA" />
 </p>
 
 <p align="center">
   <b>Tooling</b><br/>
-  <img alt="uv" src="https://img.shields.io/badge/uv-40308B?style=flat-square" />
-  <img alt="pytest" src="https://img.shields.io/badge/pytest-345D94?style=flat-square&logo=pytest&logoColor=white" />
-  <img alt="Ruff" src="https://img.shields.io/badge/Ruff-6D4D0D?style=flat-square&logo=ruff&logoColor=white" />
-  <img alt="Git" src="https://img.shields.io/badge/Git-B73821?style=flat-square&logo=git&logoColor=white" />
+  <img alt="uv" src="https://img.shields.io/badge/uv-1F191E?style=flat-square&logoColor=F4EFEA" />
+  <img alt="pytest" src="https://img.shields.io/badge/pytest-3B2B33?style=flat-square&logo=pytest&logoColor=F4EFEA" />
+  <img alt="Ruff" src="https://img.shields.io/badge/Ruff-443633?style=flat-square&logo=ruff&logoColor=F4EFEA" />
+  <img alt="Git" src="https://img.shields.io/badge/Git-7F1D1D?style=flat-square&logo=git&logoColor=F4EFEA" />
 </p>
 
 ---

@@ -1,39 +1,39 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 320" width="600" height="320" role="img" aria-label="Dual-depth 6-layer GPU compositing stack">
-  <rect width="600" height="320" rx="13" fill="#0C1629" stroke="#1E2D4A" stroke-width="2"/>
+  <rect width="600" height="320" rx="13" fill="#0D0B10" stroke="#2B2229" stroke-width="1.5"/>
 
-  <text x="24" y="34" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#80DEEB">6-Layer Dual-Depth Compositor</text>
-  <text x="24" y="54" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" fill="#94A3B8">Collection split (SwarmBack / SwarmFront) · zero clip-plane slicing</text>
+  <text x="24" y="34" font-family="Georgia, 'Iowan Old Style', 'Times New Roman', serif" font-size="18" font-weight="700" fill="#F4EFEA">6-Layer Dual-Depth Compositor</text>
+  <rect x="24" y="42" width="32" height="2" fill="#C81E2B"/>
+  <text x="66" y="47" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="#8A7D76">Collection split (SwarmBack / SwarmFront) · zero slicing</text>
 
-  <!-- Ordered layer stack -->
-  <g transform="translate(24, 72)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13">
-    <rect x="0" y="0" width="552" height="32" rx="6" fill="#13223D" stroke="#23375A"/>
-    <text x="14" y="21" font-weight="700" fill="#94A3B8">01</text>
-    <text x="44" y="21" font-weight="600" fill="#E2E8F0">Clean Room Plate</text>
-    <text x="538" y="21" text-anchor="end" font-family="ui-monospace, monospace" font-size="11" fill="#64748B">15-frame median + exposure gain</text>
+  <g transform="translate(24, 68)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13">
+    <rect x="0" y="0" width="552" height="32" rx="6" fill="#151119" stroke="#2B2229"/>
+    <text x="14" y="21" font-family="ui-monospace, monospace" font-weight="700" fill="#8A7D76">01</text>
+    <text x="44" y="21" font-weight="600" fill="#D6CCC2">Clean Room Plate</text>
+    <text x="538" y="21" text-anchor="end" font-family="ui-monospace, monospace" font-size="11" fill="#8A7D76">15-frame median + exposure gain</text>
 
-    <rect x="0" y="38" width="552" height="32" rx="6" fill="#13223D" stroke="#23375A"/>
-    <text x="14" y="59" font-weight="700" fill="#94A3B8">02</text>
-    <text x="44" y="59" font-weight="600" fill="#E2E8F0">Soft Wall Shadows</text>
-    <text x="538" y="59" text-anchor="end" font-family="ui-monospace, monospace" font-size="11" fill="#64748B">u_shadow_mode offset projection</text>
+    <rect x="0" y="39" width="552" height="32" rx="6" fill="#151119" stroke="#2B2229"/>
+    <text x="14" y="60" font-family="ui-monospace, monospace" font-weight="700" fill="#8A7D76">02</text>
+    <text x="44" y="60" font-weight="600" fill="#D6CCC2">Soft Wall Shadows</text>
+    <text x="538" y="60" text-anchor="end" font-family="ui-monospace, monospace" font-size="11" fill="#8A7D76">u_shadow_mode offset projection</text>
 
-    <rect x="0" y="76" width="552" height="32" rx="6" fill="#15284A" stroke="#38BDF8" stroke-opacity="0.45"/>
-    <text x="14" y="97" font-weight="700" fill="#80DEEB">03</text>
-    <text x="44" y="97" font-weight="600" fill="#F1F5F9">Back Crows (SwarmBack)</text>
-    <text x="538" y="97" text-anchor="end" font-family="ui-monospace, monospace" font-size="11" fill="#80DEEB">behind person · Y &gt;= 0.08 m</text>
+    <rect x="0" y="78" width="552" height="32" rx="6" fill="#1B151D" stroke="#D4A373" stroke-opacity="0.45"/>
+    <text x="14" y="99" font-family="ui-monospace, monospace" font-weight="700" fill="#D4A373">03</text>
+    <text x="44" y="99" font-weight="600" fill="#F4EFEA">Back Crows (SwarmBack)</text>
+    <text x="538" y="99" text-anchor="end" font-family="ui-monospace, monospace" font-size="11" fill="#D4A373">behind person · Y &gt;= 0.08 m</text>
 
-    <rect x="0" y="114" width="552" height="32" rx="6" fill="#172A4E" stroke="#60A5FA" stroke-opacity="0.5"/>
-    <text x="14" y="135" font-weight="700" fill="#93C5FD">04</text>
-    <text x="44" y="135" font-weight="600" fill="#F1F5F9">Eroded Person Silhouette</text>
-    <text x="538" y="135" text-anchor="end" font-family="ui-monospace, monospace" font-size="11" fill="#93C5FD">dual-octave FBM ink border</text>
+    <rect x="0" y="117" width="552" height="32" rx="6" fill="#1B151D" stroke="#C9BEB4" stroke-opacity="0.4"/>
+    <text x="14" y="138" font-family="ui-monospace, monospace" font-weight="700" fill="#C9BEB4">04</text>
+    <text x="44" y="138" font-weight="600" fill="#F4EFEA">Eroded Person Silhouette</text>
+    <text x="538" y="138" text-anchor="end" font-family="ui-monospace, monospace" font-size="11" fill="#C9BEB4">dual-octave FBM ink border</text>
 
-    <rect x="0" y="152" width="552" height="32" rx="6" fill="#2A1219" stroke="#EF4444" stroke-opacity="0.6"/>
-    <text x="14" y="173" font-weight="700" fill="#F87171">05</text>
-    <text x="44" y="173" font-weight="600" fill="#FEE2E2">3D Mangekyou Sharingan</text>
-    <text x="538" y="173" text-anchor="end" font-family="ui-monospace, monospace" font-size="11" fill="#FCA5A5">eyelid &amp; survival clipped</text>
+    <rect x="0" y="156" width="552" height="32" rx="6" fill="#240D13" stroke="#E11D48" stroke-opacity="0.65"/>
+    <text x="14" y="177" font-family="ui-monospace, monospace" font-weight="700" fill="#FB7185">05</text>
+    <text x="44" y="177" font-weight="600" fill="#FFE4E6">3D Mangekyou Sharingan</text>
+    <text x="538" y="177" text-anchor="end" font-family="ui-monospace, monospace" font-size="11" fill="#FDA4AF">eyelid &amp; survival clipped</text>
 
-    <rect x="0" y="190" width="552" height="32" rx="6" fill="#15284A" stroke="#80DEEB" stroke-opacity="0.7"/>
-    <text x="14" y="211" font-weight="700" fill="#80DEEB">06</text>
-    <text x="44" y="211" font-weight="600" fill="#F1F5F9">Front Crows (SwarmFront) + PostFX</text>
-    <text x="538" y="211" text-anchor="end" font-family="ui-monospace, monospace" font-size="11" fill="#80DEEB">room grade · dolly · film grain</text>
+    <rect x="0" y="195" width="552" height="32" rx="6" fill="#1B151D" stroke="#D4A373" stroke-opacity="0.65"/>
+    <text x="14" y="216" font-family="ui-monospace, monospace" font-weight="700" fill="#D4A373">06</text>
+    <text x="44" y="216" font-weight="600" fill="#F4EFEA">Front Crows (SwarmFront) + PostFX</text>
+    <text x="538" y="216" text-anchor="end" font-family="ui-monospace, monospace" font-size="11" fill="#D4A373">room grade · dolly · film grain</text>
   </g>
 </svg>

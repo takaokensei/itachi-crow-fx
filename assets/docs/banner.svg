@@ -1,73 +1,73 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-label="itachi-crow-fx banner">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-label="itachi-crow-fx cinema banner">
   <defs>
-    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#091120"/>
-      <stop offset="55%" stop-color="#0C1629"/>
-      <stop offset="100%" stop-color="#171225"/>
+    <linearGradient id="obsBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#09080B"/>
+      <stop offset="58%" stop-color="#0E0B10"/>
+      <stop offset="100%" stop-color="#170C12"/>
     </linearGradient>
-    <radialGradient id="crimsonGlow" cx="84%" cy="48%" r="36%">
-      <stop offset="0%" stop-color="#DC2626" stop-opacity="0.34"/>
-      <stop offset="50%" stop-color="#991B1B" stop-opacity="0.12"/>
-      <stop offset="100%" stop-color="#0C1629" stop-opacity="0"/>
+    <radialGradient id="scarletAura" cx="84%" cy="50%" r="36%">
+      <stop offset="0%" stop-color="#C81E2B" stop-opacity="0.34"/>
+      <stop offset="52%" stop-color="#7F1D1D" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#0D0B10" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="cyanGlow" cx="15%" cy="20%" r="40%">
-      <stop offset="0%" stop-color="#80DEEB" stop-opacity="0.09"/>
-      <stop offset="100%" stop-color="#0C1629" stop-opacity="0"/>
+    <radialGradient id="amberRim" cx="12%" cy="18%" r="42%">
+      <stop offset="0%" stop-color="#D4A373" stop-opacity="0.07"/>
+      <stop offset="100%" stop-color="#0A090C" stop-opacity="0"/>
     </radialGradient>
   </defs>
 
-  <rect width="1200" height="300" rx="16" fill="url(#bgGrad)" stroke="#1E2D4A" stroke-width="2"/>
-  <rect width="1200" height="300" rx="16" fill="url(#crimsonGlow)"/>
-  <rect width="1200" height="300" rx="16" fill="url(#cyanGlow)"/>
+  <rect width="1200" height="300" rx="16" fill="url(#obsBg)" stroke="#2B2229" stroke-width="1.5"/>
+  <rect width="1200" height="300" rx="16" fill="url(#scarletAura)"/>
+  <rect width="1200" height="300" rx="16" fill="url(#amberRim)"/>
 
-  <!-- Subtle architectural grid -->
-  <g stroke="#1C2942" stroke-width="1" opacity="0.45">
+  <!-- Fine editorial framing hairlines -->
+  <g stroke="#241C22" stroke-width="1" opacity="0.75">
     <line x1="60" y1="0" x2="60" y2="300"/>
-    <line x1="760" y1="0" x2="760" y2="300"/>
-    <line x1="0" y1="75" x2="1200" y2="75"/>
-    <line x1="0" y1="225" x2="1200" y2="225"/>
+    <line x1="770" y1="0" x2="770" y2="300"/>
+    <line x1="0" y1="68" x2="1200" y2="68"/>
+    <line x1="0" y1="232" x2="1200" y2="232"/>
   </g>
 
-  <!-- Right-side stylized Mangekyou Sharingan + vector raven flock motif -->
-  <g transform="translate(970, 150)">
-    <circle r="92" fill="none" stroke="#DC2626" stroke-width="1.5" stroke-dasharray="6 6" opacity="0.45"/>
-    <circle r="68" fill="#18090D" stroke="#EF4444" stroke-width="3" opacity="0.92"/>
-    <circle r="54" fill="none" stroke="#991B1B" stroke-width="1.5" opacity="0.7"/>
-    <!-- 3 curved Mangekyou pinwheel blades -->
-    <g fill="#DC2626" opacity="0.88">
+  <!-- Right-side stylized Mangekyou Sharingan + ravens motif -->
+  <g transform="translate(978, 150)">
+    <circle r="96" fill="none" stroke="#C81E2B" stroke-width="1.2" stroke-dasharray="5 7" opacity="0.42"/>
+    <circle r="70" fill="#13080C" stroke="#E11D48" stroke-width="2.6" opacity="0.94"/>
+    <circle r="55" fill="none" stroke="#7F1D1D" stroke-width="1.4" opacity="0.78"/>
+    <g fill="#C81E2B" opacity="0.92">
       <path d="M 0,-12 C 18,-22 38,-14 48,14 C 24,18 12,8 0,0 Z" transform="rotate(0)"/>
       <path d="M 0,-12 C 18,-22 38,-14 48,14 C 24,18 12,8 0,0 Z" transform="rotate(120)"/>
       <path d="M 0,-12 C 18,-22 38,-14 48,14 C 24,18 12,8 0,0 Z" transform="rotate(240)"/>
     </g>
-    <circle r="11" fill="#090D16" stroke="#EF4444" stroke-width="2"/>
-    <circle r="4" fill="#EF4444"/>
+    <circle r="11" fill="#09080B" stroke="#E11D48" stroke-width="2"/>
+    <circle r="4" fill="#F4EFEA"/>
   </g>
 
-  <!-- Stylized flying raven silhouettes -->
-  <g fill="#060911" stroke="#334155" stroke-width="1" opacity="0.92">
-    <path d="M 800,190 C 825,162 855,155 872,174 C 892,150 924,142 945,160 C 918,170 894,182 878,198 C 864,184 832,182 800,190 Z"/>
-    <path d="M 1035,88 C 1052,65 1078,60 1094,76 C 1110,56 1138,50 1154,65 C 1132,74 1112,84 1098,96 C 1086,84 1060,82 1035,88 Z"/>
-    <path d="M 852,72 C 866,54 888,50 900,63 C 914,48 936,44 949,56 C 931,63 914,71 903,81 C 893,71 872,69 852,72 Z"/>
-    <path d="M 1068,218 C 1084,196 1109,192 1122,207 C 1138,188 1164,184 1178,197 C 1156,205 1136,215 1124,227 C 1113,215 1090,213 1068,218 Z"/>
+  <!-- Vector raven silhouettes -->
+  <g fill="#050406" stroke="#3B2B33" stroke-width="1" opacity="0.95">
+    <path d="M 800,192 C 825,164 855,157 872,176 C 892,152 924,144 945,162 C 918,172 894,184 878,200 C 864,186 832,184 800,192 Z"/>
+    <path d="M 1038,88 C 1055,65 1081,60 1097,76 C 1113,56 1141,50 1157,65 C 1135,74 1115,84 1101,96 C 1089,84 1063,82 1038,88 Z"/>
+    <path d="M 852,70 C 866,52 888,48 900,61 C 914,46 936,42 949,54 C 931,61 914,69 903,79 C 893,69 872,67 852,70 Z"/>
+    <path d="M 1070,218 C 1086,196 1111,192 1124,207 C 1140,188 1166,184 1180,197 C 1158,205 1138,215 1126,227 C 1115,215 1092,213 1070,218 Z"/>
   </g>
 
-  <!-- Left typography & badges -->
-  <text x="64" y="96" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="600" letter-spacing="2.2" fill="#EF4444">WINDOWS · REAL-TIME VIRTUAL WEBCAM VFX</text>
-  <text x="64" y="156" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="56" font-weight="800" fill="#F1F5F9" letter-spacing="-1">itachi-crow-fx</text>
-  <text x="64" y="198" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" fill="#94A3B8">Blender Cycles OptiX · ModernGL 3.30 · MediaPipe · Stereo Audio</text>
+  <!-- Editorial cinema typography -->
+  <text x="64" y="96" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" font-weight="600" letter-spacing="3.2" fill="#D94654">WINDOWS · REAL-TIME VIRTUAL WEBCAM VFX</text>
+  <text x="64" y="158" font-family="Georgia, 'Iowan Old Style', 'Times New Roman', serif" font-size="58" font-weight="700" fill="#F6F1EC" letter-spacing="-0.5">itachi-crow-fx</text>
+  <rect x="64" y="176" width="54" height="2" fill="#C81E2B"/>
+  <text x="130" y="182" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" fill="#C9BEB4">Blender Cycles OptiX · ModernGL 3.30 · MediaPipe · Stereo Audio</text>
 
-  <!-- Metric pills -->
-  <g transform="translate(64, 224)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="600">
-    <rect x="0" y="0" width="160" height="32" rx="6" fill="#13223D" stroke="#253A5E" stroke-width="1"/>
-    <circle cx="16" cy="16" r="4" fill="#80DEEB"/>
-    <text x="28" y="21" fill="#D4E2FA">94.1 FPS @ 720p</text>
+  <!-- Minimal hairline metric pills -->
+  <g transform="translate(64, 214)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" font-weight="600">
+    <rect x="0" y="0" width="166" height="32" rx="6" fill="#151119" stroke="#3B2B33" stroke-width="1"/>
+    <circle cx="16" cy="16" r="3.5" fill="#D4A373"/>
+    <text x="28" y="20" fill="#F4EFEA">94.1 FPS @ 720p</text>
 
-    <rect x="174" y="0" width="138" height="32" rx="6" fill="#13223D" stroke="#253A5E" stroke-width="1"/>
-    <circle cx="190" cy="16" r="4" fill="#EF4444"/>
-    <text x="202" y="21" fill="#D4E2FA">100% Offline</text>
+    <rect x="180" y="0" width="140" height="32" rx="6" fill="#151119" stroke="#3B2B33" stroke-width="1"/>
+    <circle cx="196" cy="16" r="3.5" fill="#E11D48"/>
+    <text x="208" y="20" fill="#F4EFEA">100% Offline</text>
 
-    <rect x="326" y="0" width="194" height="32" rx="6" fill="#13223D" stroke="#253A5E" stroke-width="1"/>
-    <circle cx="342" cy="16" r="4" fill="#34D399"/>
-    <text x="354" y="21" fill="#D4E2FA">OBS Virtual Camera</text>
+    <rect x="334" y="0" width="194" height="32" rx="6" fill="#151119" stroke="#3B2B33" stroke-width="1"/>
+    <circle cx="350" cy="16" r="3.5" fill="#C9BEB4"/>
+    <text x="362" y="20" fill="#F4EFEA">OBS Virtual Camera</text>
   </g>
 </svg>
